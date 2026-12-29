@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ジャストワン オンライン</title>
+<title>ジャストワン！オンライン</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root {
@@ -16,11 +16,10 @@
     --border: #cbd5e1;
     --text: #0f172a;
     --muted: #64748b;
-    --accent: #0284c7;
     --ok: #16a34a;
     --warn: #d97706;
     --ng: #dc2626;
-    --sp: #c026d3;
+    --ex: #c026d3;
     --radius: 16px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -31,19 +30,13 @@
     min-height: 100vh; display: flex; flex-direction: column; align-items: center;
   }
   .container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
-  .subtitle {
-    text-align: center; font-size: 0.85rem; color: #334155;
-    line-height: 1.45; margin: 2px 4px 0; font-weight: 500;
-  }
+  .subtitle { text-align: center; font-size: 0.85rem; color: #334155; line-height: 1.45; margin: 2px 4px 0; font-weight: 500; }
   .card {
     background: var(--card); border-radius: var(--radius);
     padding: 20px 18px; box-shadow: 0 4px 20px rgba(15, 23, 42, .07);
     display: flex; flex-direction: column; gap: 14px;
   }
-  .title-row {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    font-size: 1.3rem; font-weight: 900; color: var(--text); margin-bottom: 2px;
-  }
+  .title-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1.3rem; font-weight: 900; }
   .room-header {
     background: var(--navy); color: #fff; border-radius: 14px;
     padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
@@ -51,42 +44,24 @@
   .room-code-text { font-size: 1.25rem; font-weight: 900; letter-spacing: .04em; }
   .room-code-text span { color: #facc15; }
   .room-sub { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
-  .btn-refresh {
-    background: #334155; color: #fff; border: none; border-radius: 8px;
-    padding: 7px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; width: auto;
-  }
-  .invite-card {
-    background: #fffbeb; border: 1.5px dashed #f59e0b; border-radius: 14px;
-    padding: 14px; display: flex; flex-direction: column; gap: 10px;
-  }
+  .btn-refresh { background: #334155; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; width: auto; }
+  .invite-card { background: #fffbeb; border: 1.5px dashed #f59e0b; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
   .invite-title { font-size: 0.92rem; font-weight: 800; color: #92400e; display: flex; align-items: center; gap: 6px; }
   .invite-body { display: flex; gap: 12px; align-items: center; }
-  .qr-wrap {
-    background: #fff; padding: 6px; border-radius: 10px; border: 1px solid #fde68a;
-    display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0;
-  }
+  .qr-wrap { background: #fff; padding: 6px; border-radius: 10px; border: 1px solid #fde68a; display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; }
   .qr-cap { font-size: 0.68rem; color: var(--muted); font-weight: 600; }
   .invite-actions { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .url-box {
-    background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
-    padding: 7px 9px; font-size: 0.75rem; color: #334155;
-    word-break: break-all; line-height: 1.35;
-  }
+  .url-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 7px 9px; font-size: 0.75rem; color: #334155; word-break: break-all; line-height: 1.35; }
   label { font-size: 0.85rem; color: var(--text); font-weight: 800; display: block; margin-bottom: 4px; }
   input[type="text"], input[type="password"], select {
     width: 100%; padding: 12px 14px; border-radius: 10px;
-    border: 1.5px solid var(--border); background: #fff; color: var(--text);
-    font-size: 1rem; outline: none;
+    border: 1.5px solid var(--border); background: #fff; color: var(--text); font-size: 1rem; outline: none;
   }
   input[type="text"]:focus, input[type="password"]:focus, select:focus { border-color: var(--pink); }
   .code-input { text-align: center; letter-spacing: .28em; font-weight: 800; font-size: 1.15rem; }
   .row { display: flex; gap: 10px; align-items: center; }
   .between { justify-content: space-between; }
-  button {
-    width: 100%; padding: 13px 16px; border: none; border-radius: 10px;
-    font-size: 1rem; font-weight: 800; cursor: pointer;
-    transition: opacity .15s, transform .08s;
-  }
+  button { width: 100%; padding: 13px 16px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 800; cursor: pointer; transition: opacity .15s, transform .08s; }
   button:active { transform: scale(0.98); }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-pink { background: var(--pink); color: #fff; }
@@ -100,74 +75,54 @@
   .btn-ng { background: var(--ng); color: #fff; }
   .btn-small { padding: 8px 12px; font-size: 0.82rem; width: auto; }
   .divider { border: none; border-top: 1px solid #e2e8f0; margin: 2px 0; }
-  .member-item {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 12px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc;
-    font-weight: 700; font-size: 0.95rem;
-  }
+  .member-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc; font-weight: 700; font-size: 0.95rem; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pink); display: inline-block; margin-right: 8px; }
-  .dot.ok { background: var(--ok); }
-  .dot.wait { background: #cbd5e1; }
-  .dot.guesser { background: var(--warn); }
-  .badge-master {
-    background: #fef3c7; color: #b45309; font-size: 0.72rem; font-weight: 800;
-    padding: 3px 8px; border-radius: 999px;
-  }
-  .badge {
-    font-size: 0.75rem; padding: 3px 9px; border-radius: 999px;
-    background: #e2e8f0; color: var(--text); font-weight: 700;
-  }
+  .dot.ok { background: var(--ok); } .dot.wait { background: #cbd5e1; } .dot.guesser { background: var(--warn); }
+  .badge-master { background: #fef3c7; color: #b45309; font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+  .badge { font-size: 0.75rem; padding: 3px 9px; border-radius: 999px; background: #e2e8f0; color: var(--text); font-weight: 700; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip {
-    padding: 7px 12px; border-radius: 999px; background: #f8fafc;
-    border: 1.5px solid var(--border); font-size: 0.85rem; cursor: pointer;
-    user-select: none; font-weight: 600; color: #334155;
-  }
+  .chip { padding: 9px 14px; border-radius: 999px; background: #f8fafc; border: 1.5px solid var(--border); font-size: 0.88rem; cursor: pointer; user-select: none; font-weight: 700; color: #334155; }
   .chip input { display: none; }
   .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .chip.active.sp { background: var(--sp); color: #fff; border-color: var(--sp); }
-  .word-box {
-    text-align: center; padding: 20px 14px; border-radius: 14px;
+  .chip.active.ex { background: var(--ex); color: #fff; border-color: var(--ex); }
+  /* 5択カード */
+  .num-btn-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .num-btn { padding: 18px 0; font-size: 1.4rem; font-weight: 900; border-radius: 12px; background: var(--navy); color: #fff; border: 2px solid var(--navy); }
+  .num-btn:hover { background: var(--pink); border-color: var(--pink); }
+  .cand-list { display: flex; flex-direction: column; gap: 6px; }
+  .cand-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #e2e8f0; background: #f8fafc; }
+  .cand-row.selected {
     background: linear-gradient(135deg, #0ea5e9, #1d4ed8); color: #fff;
+    border-color: #1d4ed8; padding: 14px 14px; box-shadow: 0 4px 14px rgba(29, 78, 216, .25);
   }
-  .word-box.sp { background: linear-gradient(135deg, #c026d3, #7e22ce); }
+  .cand-row.selected.ex { background: linear-gradient(135deg, #c026d3, #7e22ce); border-color: #7e22ce; }
+  .cand-row.unselected { opacity: 0.68; }
+  .cand-num { width: 28px; height: 28px; border-radius: 8px; background: #cbd5e1; color: #0f172a; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.9rem; flex-shrink: 0; }
+  .cand-row.selected .cand-num { background: rgba(255,255,255,.25); color: #fff; width: 34px; height: 34px; font-size: 1.05rem; }
+  .cand-word { font-weight: 800; font-size: 0.98rem; flex: 1; word-break: break-word; }
+  .cand-row.selected .cand-word { font-size: 1.55rem; font-weight: 900; }
+  .cand-cat { font-size: 0.72rem; font-weight: 700; opacity: 0.85; flex-shrink: 0; }
+  .word-box { text-align: center; padding: 20px 14px; border-radius: 14px; background: linear-gradient(135deg, #0ea5e9, #1d4ed8); color: #fff; }
+  .word-box.ex { background: linear-gradient(135deg, #c026d3, #7e22ce); }
   .word-cat { font-size: 0.78rem; font-weight: 700; opacity: 0.9; letter-spacing: .06em; }
   .word-main { font-size: 2rem; font-weight: 900; margin-top: 6px; word-break: break-word; }
+  /* 検索リンク */
+  .search-link { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; cursor: pointer; }
+  .search-link:hover { text-decoration: underline; }
+  .search-icon { font-size: 0.78em; opacity: 0.72; flex-shrink: 0; }
   .hint-grid { display: flex; flex-direction: column; gap: 8px; }
-  .hint-item {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 14px; border-radius: 10px; background: #f8fafc;
-    border: 1.5px solid var(--border); cursor: pointer;
-  }
-  .hint-item.excluded {
-    opacity: 0.55; text-decoration: line-through; border-color: var(--ng); background: #fef2f2;
-  }
+  .hint-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 10px; background: #f8fafc; border: 1.5px solid var(--border); cursor: pointer; }
+  .hint-item.excluded { opacity: 0.55; text-decoration: line-through; border-color: var(--ng); background: #fef2f2; }
   .hint-text { font-size: 1.1rem; font-weight: 800; }
   .hint-meta { font-size: 0.75rem; color: var(--muted); }
   .muted { color: var(--muted); font-size: 0.83rem; }
   .center { text-align: center; }
   .hidden { display: none !important; }
-  .status-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 0.85rem; color: #334155; font-weight: 700; padding: 0 4px;
-  }
+  .status-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #334155; font-weight: 700; padding: 0 4px; }
   .score-big { font-size: 2.8rem; font-weight: 900; color: var(--pink); margin: 4px 0; }
-  .toast {
-    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-    background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
-    font-size: 0.85rem; font-weight: 700; z-index: 1000; display: none;
-    box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: 90vw; text-align: center;
-  }
-  /* パスワードモーダル */
-  .modal-bg {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, .55);
-    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 900;
-  }
-  .modal {
-    background: #fff; border-radius: var(--radius); padding: 20px;
-    width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px;
-    box-shadow: 0 12px 30px rgba(0,0,0,.25);
-  }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; z-index: 1000; display: none; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: 90vw; text-align: center; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 900; }
+  .modal { background: #fff; border-radius: var(--radius); padding: 20px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
 </style>
 </head>
 <body>
@@ -193,7 +148,7 @@
     <div id="authState" class="muted center">Firebase 接続中...</div>
   </section>
 
-  <!-- ルームヘッダー（ロビー以降共通） -->
+  <!-- ルームヘッダー -->
   <div id="roomHeader" class="room-header hidden">
     <div>
       <div class="room-code-text">ルーム：<span id="headerRoomCode">----</span></div>
@@ -202,7 +157,7 @@
     <button id="btnRefresh" class="btn-refresh">↻ 更新</button>
   </div>
 
-  <!-- ステータスバー（ゲーム中） -->
+  <!-- ステータスバー -->
   <div id="statusBar" class="status-bar hidden">
     <span id="roundInfo">第 1 / 13 問</span>
     <span id="scoreInfo">スコア: 0</span>
@@ -210,7 +165,6 @@
 
   <!-- 2. ロビー -->
   <div id="viewLobby" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-    <!-- 招待QR＆URLカード -->
     <div class="invite-card">
       <div class="invite-title">🔗 友達を招待（QRコード・URL）</div>
       <div class="invite-body">
@@ -226,24 +180,12 @@
       </div>
     </div>
 
-    <!-- 参加メンバー＆設定カード -->
     <section class="card">
       <strong style="font-size:1rem;">参加メンバー（<span id="playerCount">0</span>人）</strong>
       <div id="lobbyPlayers" style="display:flex;flex-direction:column;gap:8px;"></div>
 
       <div id="hostSettings" class="hidden" style="display:flex;flex-direction:column;gap:12px;border-top:1px solid #e2e8f0;padding-top:12px;">
-        <div>
-          <div class="row between">
-            <label style="margin:0;">お題カテゴリ（複数選択OK）</label>
-            <span id="poolCountInfo" class="muted" style="font-size:0.78rem;">選択中: 600語</span>
-          </div>
-          <div class="chips" id="catChips" style="margin-top:6px;">
-            <label class="chip active" data-cat="easy"><input type="checkbox" checked>優しい (300)</label>
-            <label class="chip active" data-cat="normal"><input type="checkbox" checked>普通 (300)</label>
-            <label class="chip" data-cat="hard"><input type="checkbox">難しい (300)</label>
-            <label class="chip sp" data-cat="special"><input type="checkbox">スペシャル (300)</label>
-          </div>
-        </div>
+        <p class="muted" style="margin:0;">お題の難易度は毎ラウンド<strong>回答者</strong>が選び、ランダムな5語から番号で1つ決定します。</p>
         <div class="row">
           <div style="flex:1;">
             <label>問題数</label>
@@ -264,28 +206,76 @@
         </div>
         <button id="btnStartGame" class="btn-pink">ゲームスタート！（3人以上推奨）</button>
       </div>
-
-      <div id="guestWaitMsg" class="muted center hidden">マスターが設定してスタートするのを待っています…</div>
+      <div id="guestWaitMsg" class="muted center hidden">マスターがスタートするのを待っています…</div>
       <button id="btnLeaveRoom" class="btn-outline">退出する</button>
     </section>
   </div>
 
-  <!-- 3. ヒント入力フェーズ -->
+  <!-- 3. 回答者：カテゴリ選択 -->
+  <section id="viewSelectCat" class="card hidden">
+    <div class="row between">
+      <span class="muted">回答者：<strong id="guesserName0" style="color:var(--text);"></strong></span>
+      <span class="badge" style="background:#e0f2fe;color:#0369a1;">カテゴリ選択</span>
+    </div>
+
+    <div id="catGuesserArea" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <p style="margin:0;font-weight:700;">どの難易度から5つのお題を引きますか？（複数選択OK）</p>
+      <div class="chips" id="roundCatChips">
+        <label class="chip active" data-cat="easy"><input type="checkbox" checked>やさしい</label>
+        <label class="chip active" data-cat="normal"><input type="checkbox" checked>ふつう</label>
+        <label class="chip" data-cat="hard"><input type="checkbox">むずかしい</label>
+        <label class="chip ex" data-cat="extreme"><input type="checkbox">エクストリーム</label>
+      </div>
+      <button id="btnDrawFive" class="btn-pink">5つのお題を引く！</button>
+    </div>
+
+    <div id="catWaitArea" class="center hidden" style="padding:20px 8px;">
+      <div style="font-size:2.2rem;">🎲</div>
+      <h3 style="margin:8px 0;">回答者が難易度を選んでいます…</h3>
+      <p class="muted">決まると5つのお題が表示されます。</p>
+    </div>
+  </section>
+
+  <!-- 4. 回答者：番号選択（5択） -->
+  <section id="viewPickNum" class="card hidden">
+    <div class="row between">
+      <span class="muted">回答者：<strong id="guesserNameP" style="color:var(--text);"></strong></span>
+      <span class="badge" style="background:#fef3c7;color:#b45309;">番号選択</span>
+    </div>
+
+    <div id="pickGuesserArea" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <p class="center" style="margin:0;font-weight:800;font-size:1.05rem;">好きな番号を1つ選んでください！</p>
+      <div class="num-btn-grid">
+        <button class="num-btn" data-idx="0">1</button>
+        <button class="num-btn" data-idx="1">2</button>
+        <button class="num-btn" data-idx="2">3</button>
+        <button class="num-btn" data-idx="3">4</button>
+        <button class="num-btn" data-idx="4">5</button>
+      </div>
+      <p class="muted center" style="margin:0;">選んだ番号がお題になります（ヒント担当には5つ全部見えています）</p>
+    </div>
+
+    <div id="pickGiverArea" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <p style="margin:0;font-weight:800;">今回の5つの候補（タップでGoogle検索できます）</p>
+      <div id="pickCandList" class="cand-list"></div>
+    </div>
+  </section>
+
+  <!-- 5. ヒント入力フェーズ -->
   <section id="viewHinting" class="card hidden">
     <div class="row between">
       <span class="muted">回答者：<strong id="guesserName1" style="color:var(--text);"></strong></span>
       <span id="hintProgress" class="badge">0 / 0 送信済</span>
     </div>
+
     <div id="hintGuesserArea" class="center hidden" style="padding:20px 8px;">
       <div style="font-size:2.4rem;">🤫</div>
-      <h2 style="margin:8px 0;">あなたは回答者です</h2>
-      <p class="muted">みんながお題を見てヒントを考えています。<br>そのままお待ちください。</p>
+      <h2 style="margin:8px 0;">あなたは <span id="pickedNumBadge" style="color:var(--pink);">1</span> 番を選びました</h2>
+      <p class="muted">みんながヒントを考えています。<br>そのままお待ちください。</p>
     </div>
+
     <div id="hintGiverArea" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-      <div id="wordBoxHint" class="word-box">
-        <div id="wordCatHint" class="word-cat">カテゴリ</div>
-        <div id="wordMainHint" class="word-main">お題</div>
-      </div>
+      <div id="hintCandList" class="cand-list"></div>
       <div>
         <label>あなたのヒント（原則1語・被らなさそうな言葉）</label>
         <input type="text" id="hintInput" maxlength="20" placeholder="例：赤い">
@@ -293,11 +283,12 @@
       <button id="btnSubmitHint" class="btn-pink">ヒントを送信する</button>
       <div id="hintSentMsg" class="muted center hidden">送信完了！全員揃うと被りチェックに進みます。</div>
     </div>
+
     <div id="hintPlayersStatus" style="display:flex;flex-direction:column;gap:6px;"></div>
     <button id="btnForceFilter" class="btn-outline btn-small hidden" style="align-self:flex-end;">マスター：被りチェックへ進む</button>
   </section>
 
-  <!-- 4. 被りチェックフェーズ -->
+  <!-- 6. 被りチェックフェーズ -->
   <section id="viewFiltering" class="card hidden">
     <div class="row between">
       <span class="muted">回答者：<strong id="guesserName2" style="color:var(--text);"></strong></span>
@@ -306,20 +297,20 @@
     <div id="filterGuesserArea" class="center hidden" style="padding:20px 8px;">
       <div style="font-size:2.4rem;">🔍</div>
       <h2 style="margin:8px 0;">ヒントの被りチェック中</h2>
-      <p class="muted">同じヒントやNGなヒントを除外しています。<br>もうすぐヒントが表示されます。</p>
+      <p class="muted">同じヒントやNGなヒントを除外しています。</p>
     </div>
     <div id="filterGiverArea" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
       <div id="wordBoxFilter" class="word-box" style="padding:12px;">
         <div id="wordCatFilter" class="word-cat">カテゴリ</div>
         <div id="wordMainFilter" class="word-main" style="font-size:1.5rem;">お題</div>
       </div>
-      <p class="muted" style="margin:0;">完全一致（ひらがな/カタカナ統一）は自動除外。<br>意味が同じ・活用形違いなどは<strong>タップして手動除外／復活</strong>できます。</p>
+      <p class="muted" style="margin:0;">完全一致は自動除外。意味が同じ・活用形違いなどは<strong>タップして手動除外／復活</strong>できます。</p>
       <div id="filterHintList" class="hint-grid"></div>
       <button id="btnShowToGuesser" class="btn-ok">回答者にヒントを見せる！</button>
     </div>
   </section>
 
-  <!-- 5. 回答フェーズ -->
+  <!-- 7. 回答フェーズ -->
   <section id="viewGuessing" class="card hidden">
     <div class="row between">
       <span class="muted">回答者：<strong id="guesserName3" style="color:var(--text);"></strong></span>
@@ -340,13 +331,10 @@
     <div id="guessWaitArea" class="muted center hidden" style="padding:10px;">回答者が考えています…</div>
   </section>
 
-  <!-- 6. 答え合わせフェーズ -->
+  <!-- 8. 答え合わせフェーズ -->
   <section id="viewRevealed" class="card hidden">
     <div id="revealResultBanner" class="center" style="font-size:1.35rem;font-weight:900;padding:10px;border-radius:10px;"></div>
-    <div id="wordBoxReveal" class="word-box" style="padding:14px;">
-      <div id="wordCatReveal" class="word-cat">カテゴリ</div>
-      <div id="wordMainReveal" class="word-main" style="font-size:1.8rem;">お題</div>
-    </div>
+    <div id="revealCandList" class="cand-list"></div>
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
       <div class="muted">回答者の答え：</div>
       <strong id="revealGuessText" style="font-size:1.25rem;">-</strong>
@@ -361,7 +349,7 @@
     <div id="revealWaitHost" class="muted center hidden">マスターが次のラウンドへ進めるのを待っています…</div>
   </section>
 
-  <!-- 7. 結果発表 -->
+  <!-- 9. 結果発表 -->
   <section id="viewFinished" class="card hidden center">
     <div class="muted">最終スコア</div>
     <div id="finalScore" class="score-big">0 / 13</div>
@@ -394,6 +382,7 @@ import {
   collection, onSnapshot, getDocs, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+// ★ここだけ kopota/Quiz-ii-sen の index.html にある const firebaseConfig = { ... }; に書き換えてください★
 const firebaseConfig = {
     apiKey: "AIzaSyCvBKFwYfP-xG_HO3pT3xBvFfqswfu2qiM",
     authDomain: "quiz-c6e40.firebaseapp.com",
@@ -404,12 +393,11 @@ const firebaseConfig = {
   };
 
 const MASTER_PASSWORD = "soeta";
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// ===== お題データ（各300語・計1,200語） =====
+// ===== お題データ =====
 const WORDS = {
   easy: [
     "りんご","カレー","サッカー","新幹線","富士山","パンダ","スマホ","花火","クリスマス","忍者",
@@ -441,7 +429,27 @@ const WORDS = {
     "ギター","ドラム","バイオリン","トランペット","フルート","マイク","ヘッドホン","カメラ","ゲーム機","トランプ",
     "バスケットボール","バレーボール","テニス","卓球","バドミントン","水泳","マラソン","スキー","スノーボード","サーフィン",
     "将棋","囲碁","チェス","オセロ","パズル","折り紙","縄跳び","ブランコ","滑り台","砂場",
-    "王様","お姫様","魔法使い","サンタクロース","雪だるま","ロボット","宇宙人","おばけ","吸血鬼","恐竜"
+    "王様","お姫様","魔法使い","サンタクロース","雪だるま","ロボット","宇宙人","おばけ","吸血鬼","恐竜",
+    "トマト","きゅうり","にんじん","じゃがいも","たまねぎ","キャベツ","レタス","ブロッコリー","ピーマン","なす",
+    "だいこん","はくさい","ほうれんそう","とうもろこし","かぼちゃ","ねぎ","にんにく","しょうが","しいたけ","えのき",
+    "納豆","豆腐","チーズ","バター","ヨーグルト","マヨネーズ","ケチャップ","醤油","塩","砂糖",
+    "はちみつ","ジャム","食パン","クロワッサン","メロンパン","あんぱん","カレーパン","焼きそば","天ぷら","とんかつ",
+    "親子丼","牛丼","かつ丼","海鮮丼","お茶漬け","おでん","鍋","すき焼き","しゃぶしゃぶ","焼売",
+    "春巻き","枝豆","ポテトチップス","ポップコーン","せんべい","チョコレートケーキ","シュークリーム","たい焼き","大福","だんご",
+    "紅茶","緑茶","麦茶","抹茶","ココア","スムージー","レモネード","ミネラルウォーター","炭酸水","甘酒",
+    "ひまわり","チューリップ","桜","バラ","あじさい","コスモス","タンポポ","クローバー","どんぐり","松ぼっくり",
+    "竹","もみじ","いちょう","サクラ","ヤシの木","観葉植物","芝生","苔","きのこ","たけのこ",
+    "チーター","ヒョウ","オオカミ","キツネ","タヌキ","イノシシ","シカ","ラクダ","アルパカ","ハリネズミ",
+    "フェレット","モモンガ","アザラシ","セイウチ","オットセイ","ラッコ","ビーバー","カピバラ","ウォンバット","ナマケモノ",
+    "クジャク","オウム","インコ","ペンギン","ダチョウ","キジ","ツバメ","セキレイ","ペリカン","白鳥",
+    "ダンゴムシ","テントウムシ","バッタ","コオロギ","スズムシ","カマキリ","ゴキブリ","ハエ","ノミ","シラミ",
+    "サンゴ","ヒトデ","イソギンチャク","ウニ","ホタテ","アサリ","シジミ","ハマグリ","アワビ","サザエ",
+    "ティラノサウルス","トリケラトプス","ステゴサウルス","マンモス","ユニコーン","ペガサス","ドラゴン","フェニックス","河童","天狗",
+    "信号","横断歩道","歩道橋","トンネル","橋","踏切","駐車場","ガソリンスタンド","高速道路","交差点",
+    "神社","お寺","城","タワー","灯台","ダム","工場","牧場","畑","田んぼ",
+    "サッカーボール","バット","グローブ","ラケット","ネット","ゴール","ホイッスル","メダル","トロフィー","ユニフォーム",
+    "ハブラシ","歯磨き粉","コップ","マグカップ","お皿","お茶碗","お椀","箸","スプーン","フォーク",
+    "ナイフ","フライパン","鍋","包丁","まな板","炊飯器","トースター","ポット","ミキサー","水筒"
   ],
   normal: [
     "タイムマシン","二日酔い","初恋","鬼ごっこ","自動販売機","寝癖","台風一過","動物園","修学旅行","卒業アルバム",
@@ -473,126 +481,101 @@ const WORDS = {
     "DIY","日曜大工","ホームセンター","100円ショップ","無印良品","ニトリ","IKEA","コストコ","業務スーパー","カルディ",
     "ドンキホーテ","ドラッグストア","ポイントカード","電子マネー","QRコード決済","クレジットカード","タッチ決済","割り勘","立て替え","おつり",
     "領収書","レシート","家計簿","へそくり","貯金箱","定期預金","投資信託","ふるさと納税","確定申告","年末調整",
-    "健康診断","人間ドック","胃カメラ","バリウム","採血","血圧","体重計","体脂肪率","BMI","筋肉量"
+    "健康診断","人間ドック","胃カメラ","バリウム","採血","血圧","体重計","体脂肪率","BMI","筋肉量",
+    "タイムセール","見切り品","半額シール","ポイント倍デー","レジ袋","マイバッグ","エコバッグ","セルフレジ","有人レジ","お会計",
+    "お釣り間違い","レシート不要","試食コーナー","マネキン","ウィンドーショッピング","爆買い","衝動買い","大人買い","まとめ買い","パケ買い",
+    "ジャケ買い","取り寄せ","予約注文","在庫切れ","入荷待ち","再販","限定カラー","コラボ商品","ノベルティ","おまけ",
+    "説明書","保証書","レシート保管","初期不良","返品交換","修理依頼","カスタマーサポート","フリーダイヤル","チャットボット","アンケート",
+    "口コミ","星5","星1","サクラレビュー","ランキング1位","殿堂入り","ベストセラー","ロングセラー","新発売","リニューアル",
+    "カフェインレス","ノンアルコール","ゼロカロリー","糖質オフ","減塩","無添加","オーガニック","国産","産地直送","お取り寄せグルメ",
+    "B級グルメ","ご当地グルメ","駅弁","空弁","デパ地下","惣菜コーナー","おつまみ","乾き物","珍味","スイーツ巡り",
+    "食べ歩き","はしご酒","せんべろ","立ち飲み","角打ち","テラス席","個室","カウンター席","お座敷","掘りごたつ",
+    "チャージ料","サービス料","おしぼり","取り皿","灰皿","禁煙席","喫煙所","呼び出しボタン","タブレット注文","モバイルオーダー",
+    "テイクアウト","イートイン","食べ残し","お持ち帰り","味変","追い飯","替え玉","大盛り無料","トッピング","マシマシ",
+    "朝活","夜活","サ活","ヌン活","パン活","ラー活","カフェ巡り","御朱印集め","スタンプラリー","道の駅巡り",
+    "弾丸旅行","日帰り温泉","ワーケーション","車中泊","ソロキャンプ","グルキャン","グランピング","バーベキュー","焚き火","飯盒炊爨",
+    "テント設営","撤収","雨キャン","冬キャン","虫除けスプレー","懐中電灯","ランタン","ポータブル電源","寝袋","エアーマット",
+    "ヒッチハイク","青春18きっぷ","各駅停車","急行","特急","グリーン車","指定席","自由席","立ち席","駅メロ",
+    "遅延証明","振替輸送","運転見合わせ","人身事故","台風接近","線状降水帯","ゲリラ豪雨","猛暑日","熱帯夜","真冬日",
+    "花粉症","黄砂","PM2.5","紫外線","日焼け止め","日傘","ハンディファン","冷却プレート","ネッククーラー","カイロ",
+    "湯たんぽ","電気毛布","加湿器","除湿機","空気清浄機","サーキュレーター","ロボット掃除機","食洗機","ドラム式洗濯機","浴室乾燥",
+    "シャワーヘッド","入浴剤","泡風呂","バスボム","マッサージチェア","フォームローラー","ヨガマット","ダンベル","プロテイン","シェイカー",
+    "ストレッチ","ラジオ体操","ウォーキング","ジョギング","サイクリング","筋トレ","有酸素運動","チートデイ","リバウンド","糖質制限",
+    "睡眠不足","昼寝","仮眠","うたた寝","金縛り","寝言","歯ぎしり","いびき","枕難民","オーダーメイド枕"
   ],
   hard: [
-    "既読スルー","プラシーボ効果","黒歴史","シュレディンガーの猫","バタフライ効果","コスパ","共依存","メタ認知","ツァイガルニク効果","マインドフルネス",
-    "パンドラの箱","デジャヴ","ルサンチマン","アイロニー","シンギュラリティ","ステルスマーケティング","エコーチェンバー","サンクコスト","バイアス","モラトリアム",
-    "カタルシス","ノスタルジー","アウフヘーベン","パラドックス","コンプライアンス","アルゴリズム","フラグ","沼る","エモい","タイパ",
-    "認知的不協和","確証バイアス","ダニングクルーガー効果","ハロー効果","アンカリング効果","ピグマリオン効果","ゴーレム効果","カリギュラ効果","バンドワゴン効果","スノッブ効果",
-    "ヴェブレン効果","シャルパンティエ効果","バーナム効果","メラビアンの法則","パレートの法則","マーフィーの法則","ピーターの法則","パーキンソンの法則","ザイアンス効果","吊り橋効果",
-    "ストックホルム症候群","リマ症候群","ミュンヒハウゼン症候群","サヴァン症候群","アファンタジア","共感覚","フラッシュバック","タイムラグ","デトックス","デフラグ",
-    "リファクタリング","アジャイル","ウォーターフォール","カンバン方式","スクラム","スプリント","ボトルネック","マイルストーン","KPI","KGI",
-    "PDCA","OODAループ","SWOT分析","3C分析","4P分析","ブルーオーシャン","レッドオーシャン","ニッチ","レバレッジ","ヘッジ",
-    "ポートフォリオ","ボラティリティ","アセットアロケーション","ドルコスト平均法","インフレーション","デフレーション","スタグフレーション","量的緩和","マイナス金利","為替介入",
-    "裁定取引","空売り","踏み上げ","ロスカット","サーキットブレーカー","IPO","M&A","TOB","LBO","ESG投資",
-    "SDGs","カーボンニュートラル","サーキュラーエコノミー","グリーンウォッシュ","ダイバーシティ","インクルージョン","アンコンシャスバイアス","心理的安全性","エンゲージメント","リスキリング",
-    "ジョブ型雇用","メンバーシップ型","フリーランス","ギグワーカー","デジタルノマド","ワーケーション","二拠点生活","ミニマリスト","マキシマリスト","ノームコア",
-    "クワイエットラグジュアリー","レトロフューチャー","サイバーパンク","スチームパンク","ディストピア","ユートピア","ポストモダン","シュルレアリスム","キュビズム","印象派",
-    "ミニマリズム","ブルータリズム","メタファー","アレゴリー","オマージュ","パロディ","リスペクト","インスパイア","アンチテーゼ","パラダイムシフト",
-    "レジリエンス","グリット","セロトニン","ドーパミン","オキシトシン","アドレナリン","ノルアドレナリン","メラトニン","コルチゾール","エンドルフィン",
-    "オートファジー","ミトコンドリア","テロメア","ホメオスタシス","シンバイオティクス","腸内フローラ","グルテンフリー","ケトジェニック","糖質制限","ファスティング",
-    "サウナー","ととのう","外気浴","水風呂","ロウリュ","アウフグース","クラフトビール","スペシャルティコーヒー","ナチュールワイン","ペアリング",
-    "マリアージュ","テロワール","ビンテージ","オーセンティック","オルタナティブ","アヴァンギャルド","デカダンス","ニヒリズム","エゴイズム","アルトルイズム",
-    "プラグマティズム","ストイシズム","ヘドニズム","実存主義","構造主義","相対性理論","量子もつれ","ダークマター","ダークエネルギー","イベントホライズン",
-    "エントロピー","フラクタル","黄金比","白銀比","フィボナッチ数列","素数","円周率","虚数","微積分","トポロジー",
-    "フェルミ推定","ナッシュ均衡","囚人のジレンマ","トロッコ問題","テセウスの船","中国語の部屋","水槽の脳","悪魔の証明","背理法","帰納法",
-    "演繹法","アブダクション","セレンディピティ","シンクロニシティ","ジャメヴ","ファントムバイブレーション","ノモフォビア","デジタルデトックス","アルゴリズム疲れ","情報過多",
-    "フィルターバブル","ポストトゥルース","フェイクニュース","ディープフェイク","キャンセルカルチャー","ウォークイズム","ジェンダーロール","マイクロアグレッション","ガスライティング","マニピュレーション",
-    "ラブボミング","ゴーストング","ベンディング","ブレッドクラミング","クッションング","オービティング","ゾンビング","サブマリニング","ペーパーリング","ファイヤー",
-    "ライフハック","ミニマルライフ","スローライフ","チルアウト","バイブス","エモ消費","コト消費","トキ消費","イミ消費","体験経済",
-    "サブスクリプション","フリーミアム","シェアリングエコノミー","クラウドファンディング","ブロックチェーン","NFT","メタバース","Web3","DAO","スマートコントラクト",
-    "DeFi","マイニング","ステーキング","エアドロップ","ラグプル","ハルシネーション","プロンプトエンジニアリング","ファインチューニング","RAG","マルチモーダル",
-    "ゼロショット","フューショット","過学習","バイアス・バリアンス","勾配降下法","ニューラルネットワーク","トランスフォーマー","拡散モデル","強化学習","教師なし学習",
-    "コンテクスト","サブテクスト","行間","余白","間合い","空気感","解像度","言語化","抽象化","具体化",
-    "構造化","本質","前提条件","ボトルネック解消","意思決定","トレードオフ","機会費用","埋没費用","限界効用","外部不経済"
+    "人見知り","優柔不断","完璧主義","飽き性","心配性","負けず嫌い","天邪鬼","頑固","素直","慎重",
+    "大胆","繊細","大雑把","几帳面","マイペース","方向音痴","猫舌","出不精","世話好き","お調子者",
+    "寂しがり屋","恥ずかしがり屋","凝り性","忘れっぽい","せっかち","のんびり屋","ポジティブ","ネガティブ","八方美人","皮肉屋",
+    "ロマンチスト","リアリスト","ナルシスト","マザコン","シスコン","ファザコン","潔癖症","甘えん坊","強がり","見栄っ張り",
+    "お節介","無口","おしゃべり","聞き上手","口下手","空回り","天然","腹黒","ツンデレ","クーデレ",
+    "大器晩成","熱しやすく冷めやすい","三日坊主","宵越しの金を持たない","石橋を叩いて渡る","案ずるより産むが易し","能ある鷹は爪を隠す",
+    "親孝行","親不孝","コスパ","タイパ","二日酔い","既読スルー","未読スルー","五月病","黒歴史","衣替え",
+    "サプライズ","お裾分け","縁起物","悪循環","好循環","口癖","気まずい","徹夜","寝坊","二度寝",
+    "遅刻","早退","ドタキャン","すっぽかし","バックレ","サボり","仮病","居眠り","うたた寝","立ち読み",
+    "衝動買い","大人買い","パケ買い","ジャケ買い","まとめ買い","爆買い","散財","へそくり","ケチ","太っ腹",
+    "割り勘","奢り","食い逃げ","無賃乗車","万引き","逆ギレ","八つ当たり","開き直り","責任転嫁","言い訳",
+    "ごまかし","嘘","隠し事","秘密","告げ口","噂話","陰口","悪口","お世辞","ゴマすり",
+    "ひいき","えこひいき","忖度","根回し","空気を読む","場違い","KY","浮く","馴染む","溶け込む",
+    "現実逃避","現実直視","先延ばし","後回し","溜め込み","断捨離","片付け","模様替え","イメチェン","若作り",
+    "厚化粧","すっぴん","寝癖","寝落ち","オール","朝帰り","終電逃し","ハシゴ酒","一気飲み","ちゃんぽん",
+    "食べ過ぎ","飲み過ぎ","食べ残し","お代わり","味変","食べ歩き","つまみ食い","早食い","大食い","偏食",
+    "食わず嫌い","食中毒","夏バテ","冬眠","日焼け","雪焼け","靴擦れ","筋肉痛","ぎっくり腰","こむら返り",
+    "金縛り","寝言","歯ぎしり","いびき","しゃっくり","あくび","くしゃみ","咳払い","貧乏ゆすり","爪噛み",
+    "独り言","鼻歌","空耳","見間違い","聞き間違い","勘違い","思い込み","先入観","偏見","誤解",
+    "矛盾","ジレンマ","後悔","未練","妥協","執着","嫉妬","プライド","見栄","建前",
+    "本音","裏表","葛藤","迷い","覚悟","決意","諦め","納得","油断","慢心",
+    "焦り","緊張","我慢","忍耐","社交辞令","義理","人情","恩返し","恩知らず","裏切り",
+    "浮気","不倫","略奪愛","片思い","両思い","初恋","失恋","一目惚れ","遠距離恋愛","倦怠期",
+    "マンネリ","束縛","依存","共依存","共犯","相性","ご縁","腐れ縁","運命","偶然",
+    "必然","奇跡","運","ジンクス","おまじない","願掛け","お参り","厄年","大安","仏滅",
+    "縁切り","縁結び","相席","相部屋","同棲","半同棲","別居","離婚","再婚","駆け落ち",
+    "お見合い","逆玉","玉の輿","ヒモ","貢ぐ","推し変","同担拒否","箱推し","単推し","炎上",
+    "謝罪","釈明","撤回","訂正","弁解","告発","密告","暴露","リーク","ネタ切れ",
+    "スランプ","マンネリ化","デジャヴ","虫の知らせ","第六感","直感","予感","既視感","フラッシュバック","一発逆転",
+    "起死回生","漁夫の利","棚からぼた餅","濡れ衣","八方塞がり","板挟み","二兎を追う","後の祭り","覆水盆に返らず"
   ],
-  special: [
-    "ジブラルタル海峡","水原一平","野々村竜太郎","犯人はヤス","佐村河内守",
-    "お・も・て・な・し","倍返し","今でしょ！","じぇじぇじぇ","神ってる",
-    "そだねー","インスタ映え","アベノミクス","3密","PPAP",
-    "ボジョレー・ヌーヴォー","マヤ暦","2000円札","ゆるキャラ","半沢直樹",
-    "ぬるぽ","キタ━(゜∀゜)━!","おまえはもう死んでいる","バルス","逃げ恥",
-    "マゼラン海峡","ボスポラス海峡","マラッカ海峡","ホルムズ海峡","ベーリング海峡",
-    "ドレーク海峡","ドーバー海峡","スエズ運河","パナマ運河","キール運河",
-    "バイカル湖","タンガニーカ湖","チチカカ湖","死海","カスピ海",
-    "ウユニ塩湖","アラル海","サハラ砂漠","ゴビ砂漠","アタカマ砂漠",
-    "ナミブ砂漠","カラハリ砂漠","タクラマカン砂漠","ツンドラ","タイガ",
-    "小保方晴子","STAP細胞はあります","号泣会見","このハゲー！","違うだろー！",
-    "記憶にございません","アンダーコントロール","一億総活躍","アベノマスク","GoToトラベル",
-    "ソーシャルディスタンス","テレワーク","エッセンシャルワーカー","アマビエ","鬼滅の刃",
-    "呪術廻戦","推しの子","リアル二刀流","ショータイム","アレ（A.R.E.）",
-    "村神様","きつねダンス","ペッパーミル","ふてほど","Bling-Bang-Bang-Born",
-    "新紙幣","闇バイト","老後2000万円問題","桜を見る会","モリカケ問題",
-    "ぴえん","ぱおん","草","大草原不可避","それな",
-    "きまZ","はにゃ？","ひき肉です！","なぁぜなぁぜ","蛙化現象",
-    "風呂キャンセル界隈","界隈","界隈曲","猫ミーム","ちいかわ",
-    "ハチワレ","うさぎ（ちいかわ）","なんか小さくてかわいいやつ","ナガノ","おぱんちゅうさぎ",
-    "んぽちゃむ","きゅるるん","ギャルピース","ルダハート","チキータ",
-    "ワイルドだろぉ？","ダメよ〜ダメダメ","安心してください、穿いてますよ","とにかく明るい安村","ラッスンゴレライ",
-    "あったかいんだからぁ♪","爆買い","トリプルスリー","五郎丸ポーズ","マイナンバー",
-    "PPAP（ペンパイナッポーアッポーペン）","ピコ太郎","ブルゾンちえみ","35億","With B",
-    "忖度（そんたく）","インスタ映え","プレミアムフライデー","Jアラート","ひふみん",
-    "魔の2回生","ちーがーうーだーろー！","悪夢のような民主党政権","タピる","令和",
-    "ONE TEAM","計画運休","軽減税率","スマイリングシンデレラ","闇営業",
-    "宮迫です","オフホワイト","アパ不倫","ゲス不倫","センテンススプリング",
-    "保育園落ちた日本死ね","ポケモンGO","シン・ゴジラ","君の名は。","聖地巡礼",
-    "パッカン","パリピ","アスリートファースト","都民ファースト","排除いたします",
-    "小池百合子","石丸伸二","構文","小泉構文","進次郎構文",
-    "セクシー","今のままではいけないと思います。だからこそ日本は今のままではいけないと思っている","プラスチックの原料って石油なんですよね","おぼろげながら浮かんできたんです。46という数字が","環境問題",
-    "寿司ペロ","バイトテロ","迷惑系YouTuber","暴露系","ガーシー",
-    "NHK党","立花孝志","N国","ホリエモン","ひろゆき",
-    "それってあなたの感想ですよね？","なんだろう、嘘つくのやめてもらっていいですか？","写像","論破","論破王",
-    "成田悠輔","集団自決","落合陽一","ヌル","デジタルネイチャー",
-    "前澤友作","お金配り","宇宙旅行","ZOZO","剛力彩芽",
-    "カルロス・ゴーン","楽器ケース","レバノン逃亡","保釈","ゴーン逃亡",
-    "ビッグモーター","街路樹除草剤","ゴルフボール靴下","保険金不正請求","教育教育教育教育",
-    "ジャニーズ","旧ジャニーズ","SMILE-UP.","STARTO","紅白歌合戦",
-    "松本人志","文春砲","週刊文春","フライデー","東スポ",
-    "大谷翔平","デコピン","50-50","ホームラン王","MVP",
-    "山本由伸","佐々木朗希","ダルビッシュ有","イチロー","松井秀喜",
-    "羽生結弦","宇野昌磨","藤井聡太","八冠","勝負めし",
-    "おやつ（藤井聡太）","ぴよりん","王将戦","竜王戦","名人戦",
-    "ヒカキン","みそきん","セイキン","はじめしゃちょー","東海オンエア",
-    "コムドット","平成フラミンゴ","スカイピース","Fischer's","水溜りボンド",
-    "シバター","朝倉未来","BreakingDown","1分間で最強を決める","ごぼうの党",
-    "花束投げ捨て","RIZIN","那須川天心","武尊","井上尚弥",
-    "モンスター","4団体統一","パウンド・フォー・パウンド","久保建英","三笘薫",
-    "三笘の1ミリ","ブラボー！","長友佑都","本田圭佑","ケイスケホンダ",
-    "伸びしろですねぇ","じゅんいちダビッドソン","ぺこぱ","時を戻そう","悪くないだろう",
-    "ミルクボーイ","コーンフレーク","もなか","マヂカルラブリー","つり革",
-    "錦鯉","こーんにーちはー！","ウエストランド","M-1グランプリ","キングオブコント",
-    "THE W","R-1グランプリ","令和ロマン","さや香","見せ算",
-    "トム・ブラウン","合体","ダメー！","やす子","はい〜",
-    "フワちゃん","オワコン","炎上商法","ネットミーム","ニコニコ動画",
-    "2ちゃんねる","5ちゃんねる","まとめサイト","なんJ","VIP",
-    "猛虎弁","ンゴ","ワイ","イッチ","スレ主",
-    "ガッ","ぬるぽガッ","半年ROMれ","ggrks","wktk",
-    "kwsk","orz","(☝ ՞ਊ ՞)☝","( ͡° ͜ʖ ͡°)","(；´Д｀)",
-    "もうだめぽ","オワタ","人生オワタ","＼(^o^)／","お前ら",
-    "リア充","爆発しろ","陰キャ","陽キャ","チー牛",
-    "弱者男性","フェミニスト","ツイフェミ","クソリプ","インプレゾンビ",
-    "イーロン・マスク","X（旧Twitter）","青い鳥","Twitter","Threads",
-    "Mastodon","Bluesky","ChatGPT","生成AI","シンギュラリティ",
-    "NFTバブル","億り人","仮想通貨","ビットコイン","草コイン",
-    "ゴックス","コインチェック","流出","NEM","Mt.Gox",
-    "2000年問題","ノストラダムスの大予言","1999年7の月","恐怖の大王","人類滅亡",
-    "たまごっち","ファービー","ミニ四駆","ベイブレード","遊戯王",
-    "デュエルマスターズ","ポケモンカード","バトスピ","MTG","ブラックロータス",
-    "ムシキング","ラブandベリー","ゾイド","ビーダマン","ハイパーヨーヨー",
-    "ファミコン","スーパーファミコン","NINTENDO64","ゲームキューブ","Wii",
-    "初代PlayStation","PS2","PSP","ゲームボーイ","ゲームボーイアドバンス",
-    "ニンテンドーDS","3DS","セガサターン","ドリームキャスト","ワンダースワン",
-    "ネオジオ","バーチャルボーイ","64DD","ポケットピカチュウ","あつ森",
-    "ポートピア連続殺人事件","やまだかつてないテレビ","ボキャブラ天国","トリビアの泉","へぇ〜",
-    "伊東家の食卓","裏ワザ","あるある探検隊","レギュラー","エンタの神様"
+  extreme: [
+    "水原一平","野々村竜太郎","佐村河内守","小保方晴子","カルロス・ゴーン","ビッグモーター","アベノミクス","アベノマスク","3密","忖度",
+    "インスタ映え","タピオカ","ゆるキャラ","爆買い","プレミアムフライデー","マイナンバー","軽減税率","計画運休","闇営業","闇バイト",
+    "文春砲","老後2000万円問題","桜を見る会","モリカケ問題","GoToトラベル","ソーシャルディスタンス","テレワーク","エッセンシャルワーカー","アマビエ","令和",
+    "新紙幣","推し活","蛙化現象","風呂キャンセル界隈","猫ミーム","ちいかわ","おぱんちゅうさぎ","んぽちゃむ","ギャルピース","ルダハート",
+    "ピコ太郎","ブルゾンちえみ","とにかく明るい安村","五郎丸","ペッパーミル","きつねダンス","村神様","三笘薫","大谷翔平","デコピン",
+    "藤井聡太","ぴよりん","ヒカキン","みそきん","BreakingDown","朝倉未来","那須川天心","井上尚弥","本田圭佑","長友佑都",
+    "久保建英","羽生結弦","宇野昌磨","山本由伸","佐々木朗希","ダルビッシュ有","イチロー","松井秀喜",
+    "ジブラルタル海峡","マゼラン海峡","ボスポラス海峡","マラッカ海峡","ホルムズ海峡","ベーリング海峡","ドレーク海峡","ドーバー海峡","スエズ運河","パナマ運河",
+    "バイカル湖","タンガニーカ湖","チチカカ湖","死海","カスピ海","ウユニ塩湖","アラル海","サハラ砂漠","ゴビ砂漠","アタカマ砂漠",
+    "グランドキャニオン","ナイアガラの滝","イグアスの滝","エアーズロック","マチュピチュ","アンコールワット","ペトラ遺跡","サグラダ・ファミリア","パルテノン神殿","コロッセオ",
+    "ピサの斜塔","ノートルダム大聖堂","モン・サン・ミシェル","ヴェルサイユ宮殿","ルーヴル美術館","大英博物館","マンハッタン","ウォール街","ブロードウェイ","タイムズスクエア",
+    "はやぶさ2","ハッブル宇宙望遠鏡","ボイジャー","ISS","アルテミス計画","スペースX","スターシップ","ファルコン9",
+    "プラシーボ効果","シュレディンガーの猫","バタフライ効果","メタ認知","ツァイガルニク効果","マインドフルネス","パンドラの箱","ルサンチマン","アイロニー","シンギュラリティ",
+    "ステルスマーケティング","エコーチェンバー","サンクコスト","バイアス","モラトリアム","カタルシス","ノスタルジー","アウフヘーベン","パラドックス","コンプライアンス",
+    "アルゴリズム","認知的不協和","確証バイアス","ダニングクルーガー効果","ハロー効果","アンカリング効果","ピグマリオン効果","カリギュラ効果","バンドワゴン効果","スノッブ効果",
+    "バーナム効果","メラビアンの法則","パレートの法則","マーフィーの法則","吊り橋効果","ストックホルム症候群","サヴァン症候群","共感覚","リファクタリング","アジャイル",
+    "ウォーターフォール","スクラム","ボトルネック","マイルストーン","KPI","PDCA","SWOT分析","ブルーオーシャン","レッドオーシャン","ニッチ",
+    "レバレッジ","ヘッジ","ポートフォリオ","ボラティリティ","インフレーション","デフレーション","スタグフレーション","量的緩和","マイナス金利","為替介入",
+    "空売り","ロスカット","サーキットブレーカー","IPO","M&A","TOB","SDGs","カーボンニュートラル","サーキュラーエコノミー","ダイバーシティ",
+    "インクルージョン","心理的安全性","リスキリング","ギグワーカー","デジタルノマド","ミニマリスト","ノームコア","サイバーパンク","スチームパンク","ディストピア",
+    "ユートピア","ポストモダン","シュルレアリスム","キュビズム","印象派","メタファー","オマージュ","パロディ","アンチテーゼ","パラダイムシフト",
+    "レジリエンス","グリット","セロトニン","ドーパミン","オキシトシン","アドレナリン","メラトニン","オートファジー","ミトコンドリア","テロメア",
+    "ホメオスタシス","腸内フローラ","グルテンフリー","ケトジェニック","ファスティング","ロウリュ","アウフグース","テロワール","ビンテージ","オーセンティック",
+    "オルタナティブ","アヴァンギャルド","ニヒリズム","エゴイズム","プラグマティズム","ストイシズム","実存主義","構造主義","相対性理論","量子もつれ",
+    "ダークマター","ダークエネルギー","エントロピー","フラクタル","黄金比","フィボナッチ数列","素数","フェルミ推定","ナッシュ均衡","囚人のジレンマ",
+    "トロッコ問題","テセウスの船","中国語の部屋","水槽の脳","悪魔の証明","背理法","セレンディピティ","シンクロニシティ","フィルターバブル","ポストトゥルース",
+    "ディープフェイク","キャンセルカルチャー","ガスライティング","サブスクリプション","クラウドファンディング","ブロックチェーン","NFT","メタバース","Web3","DAO",
+    "DeFi","ハルシネーション","プロンプト","RAG","マルチモーダル","過学習","ニューラルネットワーク","トランスフォーマー",
+    "ネッシー","ビッグフット","イエティ","チュパカブラ","ツチノコ","モケーレ・ムベンベ","マヤ暦","ノストラダムス",
+    "アインシュタイン","ニュートン","ガリレオ","ダーウィン","エジソン","テスラ","チューリング","レオナルド・ダ・ヴィンチ","ミケランジェロ","ピカソ",
+    "ゴッホ","モネ","ムンク","ダリ","バンクシー","草間彌生","葛飾北斎","歌川広重","モーツァルト","ベートーヴェン",
+    "バッハ","ショパン","夏目漱石","芥川龍之介","太宰治","宮沢賢治","村上春樹","シェイクスピア","カフカ","オーウェル"
   ]
 };
 
-const CAT_LABEL = { easy: "優しい", normal: "普通", hard: "難しい", special: "スペシャル" };
+const CAT_LABEL = { easy: "やさしい", normal: "ふつう", hard: "むずかしい", extreme: "エクストリーム" };
 const PHASE_LABEL = {
-  lobby: "ロビー待機中", hinting: "ヒント入力中", filtering: "被りチェック中",
-  guessing: "回答タイム", revealed: "答え合わせ", finished: "結果発表"
+  lobby: "ロビー待機中", select_cat: "難易度を選択中", pick_num: "番号を選択中",
+  hinting: "ヒント入力中", filtering: "被りチェック中", guessing: "回答タイム",
+  revealed: "答え合わせ", finished: "結果発表"
 };
 
 let uid = null;
@@ -600,11 +583,9 @@ let myName = localStorage.getItem("justone_name") || "";
 let roomCode = null, roomData = null;
 let players = [], hints = [];
 let unsubRoom = null, unsubPlayers = null, unsubHints = null;
-let qrInstance = null;
 
 const $ = id => document.getElementById(id);
-const views = ["viewHome", "viewLobby", "viewHinting", "viewFiltering", "viewGuessing", "viewRevealed", "viewFinished"];
-
+const views = ["viewHome","viewLobby","viewSelectCat","viewPickNum","viewHinting","viewFiltering","viewGuessing","viewRevealed","viewFinished"];
 function showView(id) { views.forEach(v => $(v).classList.toggle("hidden", v !== id)); }
 function toast(msg, ms = 3000) {
   const t = $("toast"); t.textContent = msg; t.style.display = "block";
@@ -624,43 +605,29 @@ function shuffle(arr) {
   }
   return a;
 }
-function updatePoolCount() {
-  const selected = [...document.querySelectorAll("#catChips .chip.active")].map(el => el.dataset.cat);
-  const total = selected.reduce((sum, c) => sum + (WORDS[c]?.length || 0), 0);
-  $("poolCountInfo").textContent = `選択中: ${total}語`;
-}
-function getInviteUrl(code) {
-  const base = window.location.origin + window.location.pathname;
-  return `${base}?room=${code}`;
-}
+function getInviteUrl(code) { return `${window.location.origin + window.location.pathname}?room=${code}`; }
 function renderQrCode(code) {
   const url = getInviteUrl(code);
   $("inviteUrlBox").textContent = url;
-  const qrEl = $("qrcode");
-  qrEl.innerHTML = "";
-  qrInstance = new QRCode(qrEl, {
-    text: url, width: 108, height: 108,
-    colorDark: "#0f172a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M
-  });
+  const qrEl = $("qrcode"); qrEl.innerHTML = "";
+  new QRCode(qrEl, { text: url, width: 108, height: 108, colorDark: "#0f172a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+}
+function makeSearchHtml(word) {
+  const url = `https://www.google.com/search?q=${encodeURIComponent(word)}`;
+  return `<a class="search-link" href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">${escapeHtml(word)}<span class="search-icon">🔍</span></a>`;
 }
 
 // 初期設定
 $("nicknameInput").value = myName;
-const urlParams = new URLSearchParams(window.location.search);
-const paramRoom = urlParams.get("room");
-if (paramRoom && /^\d{4}$/.test(paramRoom)) {
-  $("joinCodeInput").value = paramRoom;
-}
+const paramRoom = new URLSearchParams(window.location.search).get("room");
+if (paramRoom && /^\d{4}$/.test(paramRoom)) $("joinCodeInput").value = paramRoom;
 
-document.querySelectorAll("#catChips .chip").forEach(chip => {
+document.querySelectorAll("#roundCatChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
-    const cb = chip.querySelector("input");
-    cb.checked = !cb.checked;
+    const cb = chip.querySelector("input"); cb.checked = !cb.checked;
     chip.classList.toggle("active", cb.checked);
-    updatePoolCount();
   });
 });
-updatePoolCount();
 
 onAuthStateChanged(auth, async user => {
   if (user) { uid = user.uid; $("authState").textContent = "準備OK！"; }
@@ -673,26 +640,18 @@ onAuthStateChanged(auth, async user => {
 // ===== マスターパスワードモーダル =====
 $("btnOpenMasterModal").addEventListener("click", () => {
   if (!uid) return toast("認証中です。少し待ってください");
-  const name = $("nicknameInput").value.trim();
-  if (!name) return toast("ニックネームを入力してください");
-  $("masterPassInput").value = "";
-  $("masterModal").classList.remove("hidden");
+  if (!$("nicknameInput").value.trim()) return toast("ニックネームを入力してください");
+  $("masterPassInput").value = ""; $("masterModal").classList.remove("hidden");
   setTimeout(() => $("masterPassInput").focus(), 50);
 });
-$("btnCancelMaster").addEventListener("click", () => { $("masterModal").classList.add("hidden"); });
+$("btnCancelMaster").addEventListener("click", () => $("masterModal").classList.add("hidden"));
 $("btnConfirmMaster").addEventListener("click", createMasterRoom);
 $("masterPassInput").addEventListener("keydown", e => { if (e.key === "Enter") createMasterRoom(); });
 
 async function createMasterRoom() {
-  const pass = $("masterPassInput").value.trim();
-  if (pass !== MASTER_PASSWORD) {
-    toast("パスワードが違います");
-    return;
-  }
+  if ($("masterPassInput").value.trim() !== MASTER_PASSWORD) return toast("パスワードが違います");
   $("masterModal").classList.add("hidden");
-  myName = $("nicknameInput").value.trim();
-  localStorage.setItem("justone_name", myName);
-
+  myName = $("nicknameInput").value.trim(); localStorage.setItem("justone_name", myName);
   const btn = $("btnConfirmMaster"); btn.disabled = true;
   try {
     let code = "";
@@ -703,9 +662,10 @@ async function createMasterRoom() {
     }
     if (!code) throw new Error("ルームコードの作成に失敗しました");
     await setDoc(doc(db, "just_one_rooms", code), {
-      hostId: uid, phase: "lobby", categories: ["easy", "normal"],
-      totalRounds: 13, penalty: false, round: 0, maxRounds: 13, score: 0,
-      deck: [], currentWord: null, currentCat: null, guesserId: null, guess: "", result: "",
+      hostId: uid, phase: "lobby", totalRounds: 13, penalty: false,
+      round: 0, maxRounds: 13, score: 0, usedWords: [],
+      candidates: [], pickedIndex: null,
+      currentWord: null, currentCat: null, guesserId: null, guess: "", result: "",
       createdAt: serverTimestamp()
     });
     await setDoc(doc(db, "just_one_rooms", code, "players", uid), { name: myName, joinedAt: Date.now() });
@@ -714,11 +674,9 @@ async function createMasterRoom() {
   finally { btn.disabled = false; }
 }
 
-// ===== 参加者入室 =====
 $("btnJoinRoom").addEventListener("click", async () => {
   if (!uid) return toast("認証中です。少し待ってください");
-  const name = $("nicknameInput").value.trim();
-  const code = $("joinCodeInput").value.trim();
+  const name = $("nicknameInput").value.trim(), code = $("joinCodeInput").value.trim();
   if (!name) return toast("ニックネームを入力してください");
   if (!/^\d{4}$/.test(code)) return toast("4桁の数字を入力してください");
   myName = name; localStorage.setItem("justone_name", myName);
@@ -732,17 +690,14 @@ $("btnJoinRoom").addEventListener("click", async () => {
   finally { btn.disabled = false; }
 });
 
-// ===== 招待URLコピー・LINE共有・更新・退出 =====
 $("btnCopyUrl").addEventListener("click", async () => {
   if (!roomCode) return;
-  const url = getInviteUrl(roomCode);
-  try { await navigator.clipboard.writeText(url); toast("招待URLをコピーしました！", 1800); }
-  catch { toast(url); }
+  try { await navigator.clipboard.writeText(getInviteUrl(roomCode)); toast("招待URLをコピーしました！", 1800); }
+  catch { toast(getInviteUrl(roomCode)); }
 });
 $("btnShareLine").addEventListener("click", () => {
   if (!roomCode) return;
-  const url = getInviteUrl(roomCode);
-  const text = `ジャストワン！オンラインに参加しよう！（ルーム: ${roomCode}）\n${url}`;
+  const text = `ジャストワン！オンラインに参加しよう！（ルーム: ${roomCode}）\n${getInviteUrl(roomCode)}`;
   window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, "_blank");
 });
 $("btnRefresh").addEventListener("click", () => { render(); toast("表示を更新しました", 1200); });
@@ -756,13 +711,10 @@ function cleanupListeners() {
   if (unsubPlayers) { unsubPlayers(); unsubPlayers = null; }
   if (unsubHints) { unsubHints(); unsubHints = null; }
 }
-
 function joinListeners(code) {
   cleanupListeners(); roomCode = code;
-  $("headerRoomCode").textContent = code;
-  $("roomHeader").classList.remove("hidden");
+  $("headerRoomCode").textContent = code; $("roomHeader").classList.remove("hidden");
   renderQrCode(code);
-
   unsubRoom = onSnapshot(doc(db, "just_one_rooms", code), snap => {
     if (!snap.exists()) { toast("ルームが終了しました"); $("btnLeaveRoom").click(); return; }
     roomData = snap.data(); render();
@@ -777,27 +729,65 @@ function joinListeners(code) {
   }, e => toast("ヒント同期エラー: " + e.message));
 }
 
-// ===== ゲーム進行 =====
+// ===== ゲーム開始 =====
 $("btnStartGame").addEventListener("click", async () => {
   if (!roomData || roomData.hostId !== uid) return;
-  const selectedCats = [...document.querySelectorAll("#catChips .chip.active")].map(el => el.dataset.cat);
-  if (selectedCats.length === 0) return toast("お題カテゴリを1つ以上選んでください");
   if (players.length < 2) return toast("最低2人必要です（推奨3人以上）");
   const btn = $("btnStartGame"); btn.disabled = true;
   try {
     const totalRounds = Number($("totalRoundsSelect").value);
     const penalty = $("penaltySelect").value === "on";
-    let pool = [];
-    selectedCats.forEach(c => WORDS[c].forEach(w => pool.push({ word: w, cat: c })));
-    const deck = shuffle(pool), first = deck.pop(), guesser = players[0];
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
-      phase: "hinting", categories: selectedCats, totalRounds, maxRounds: totalRounds, penalty,
-      round: 1, score: 0, deck, currentWord: first.word, currentCat: first.cat,
-      guesserId: guesser.id, guess: "", result: ""
+      phase: "select_cat", totalRounds, maxRounds: totalRounds, penalty,
+      round: 1, score: 0, usedWords: [], candidates: [], pickedIndex: null,
+      currentWord: null, currentCat: null, guesserId: players[0].id, guess: "", result: ""
     });
   } catch (e) { toast("開始エラー: " + e.message); }
   finally { btn.disabled = false; }
+});
+
+// ===== カテゴリ選択 → 5語抽出 =====
+$("btnDrawFive").addEventListener("click", async () => {
+  if (!roomData || roomData.guesserId !== uid) return;
+  const selectedCats = [...document.querySelectorAll("#roundCatChips .chip.active")].map(el => el.dataset.cat);
+  if (selectedCats.length === 0) return toast("カテゴリを1つ以上選んでください");
+  const btn = $("btnDrawFive"); btn.disabled = true;
+  try {
+    const usedSet = new Set(roomData.usedWords || []);
+    let pool = [];
+    selectedCats.forEach(c => WORDS[c].forEach(w => {
+      if (!usedSet.has(w)) pool.push({ word: w, cat: c });
+    }));
+    if (pool.length < 5) {
+      selectedCats.forEach(c => WORDS[c].forEach(w => pool.push({ word: w, cat: c })));
+    }
+    const candidates = shuffle(pool).slice(0, 5);
+    await updateDoc(doc(db, "just_one_rooms", roomCode), {
+      phase: "pick_num", candidates, pickedIndex: null
+    });
+  } catch (e) { toast("抽出エラー: " + e.message); }
+  finally { btn.disabled = false; }
+});
+
+// ===== 番号選択（1〜5番） =====
+document.querySelectorAll(".num-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (!roomData || roomData.guesserId !== uid || roomData.phase !== "pick_num") return;
+    const idx = Number(btn.dataset.idx);
+    const cand = (roomData.candidates || [])[idx];
+    if (!cand) return;
+    document.querySelectorAll(".num-btn").forEach(b => b.disabled = true);
+    try {
+      const usedWords = [...(roomData.usedWords || []), cand.word];
+      await clearHints();
+      await updateDoc(doc(db, "just_one_rooms", roomCode), {
+        phase: "hinting", pickedIndex: idx,
+        currentWord: cand.word, currentCat: cand.cat, usedWords
+      });
+    } catch (e) { toast("選択エラー: " + e.message); }
+    finally { document.querySelectorAll(".num-btn").forEach(b => b.disabled = false); }
+  });
 });
 
 async function clearHints() {
@@ -827,14 +817,12 @@ $("btnForceFilter").addEventListener("click", async () => {
   try { await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "filtering" }); }
   catch (e) { toast("移行エラー: " + e.message); }
 });
-
 $("btnShowToGuesser").addEventListener("click", async () => {
   const btn = $("btnShowToGuesser"); btn.disabled = true;
   try { await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "guessing" }); }
   catch (e) { toast("移行エラー: " + e.message); }
   finally { btn.disabled = false; }
 });
-
 $("btnSubmitGuess").addEventListener("click", async () => {
   const g = $("guessInput").value.trim();
   if (!g) return toast("回答を入力してください（パスも可能です）");
@@ -863,7 +851,6 @@ $("btnOverrideCorrect").addEventListener("click", async () => {
     await updateDoc(doc(db, "just_one_rooms", roomCode), { result: "correct", score: newScore, maxRounds: newMax });
   } catch (e) { toast("更新エラー: " + e.message); }
 });
-
 $("btnOverrideWrong").addEventListener("click", async () => {
   if (!roomData || roomData.phase !== "revealed" || roomData.result === "wrong") return;
   try {
@@ -878,16 +865,16 @@ $("btnNextRound").addEventListener("click", async () => {
   if (!roomData || roomData.hostId !== uid || roomData.phase !== "revealed") return;
   const btn = $("btnNextRound"); btn.disabled = true;
   try {
-    if (roomData.round >= roomData.maxRounds || !roomData.deck || roomData.deck.length === 0) {
+    if (roomData.round >= roomData.maxRounds) {
       await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "finished" }); return;
     }
-    const deck = [...roomData.deck], next = deck.pop();
     const curIdx = players.findIndex(p => p.id === roomData.guesserId);
     const nextGuesser = players[(curIdx + 1) % players.length];
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
-      phase: "hinting", round: roomData.round + 1, deck,
-      currentWord: next.word, currentCat: next.cat, guesserId: nextGuesser.id, guess: "", result: ""
+      phase: "select_cat", round: roomData.round + 1,
+      candidates: [], pickedIndex: null, currentWord: null, currentCat: null,
+      guesserId: nextGuesser.id, guess: "", result: ""
     });
   } catch (e) { toast("次ラウンドエラー: " + e.message); }
   finally { btn.disabled = false; }
@@ -898,7 +885,8 @@ $("btnBackToLobby").addEventListener("click", async () => {
   try {
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
-      phase: "lobby", round: 0, score: 0, currentWord: null, currentCat: null, guess: "", result: ""
+      phase: "lobby", round: 0, score: 0, candidates: [], pickedIndex: null,
+      currentWord: null, currentCat: null, guess: "", result: ""
     });
   } catch (e) { toast("復帰エラー: " + e.message); }
 });
@@ -910,10 +898,18 @@ function getAutoDupSet() {
   const dups = new Set(); Object.keys(counts).forEach(k => { if (counts[k] >= 2) dups.add(k); });
   return dups;
 }
-function renderWordBox(boxId, catId, mainId) {
-  $(boxId).classList.toggle("sp", roomData.currentCat === "special");
-  $(catId).textContent = CAT_LABEL[roomData.currentCat] || roomData.currentCat;
-  $(mainId).textContent = roomData.currentWord || "";
+function renderCandList(containerId, pickedIdx) {
+  const list = roomData.candidates || [];
+  $(containerId).innerHTML = list.map((c, i) => {
+    const isSel = pickedIdx === i;
+    const isEx = c.cat === "extreme";
+    const cls = pickedIdx === null ? "" : (isSel ? ` selected${isEx ? " ex" : ""}` : " unselected");
+    return `<div class="cand-row${cls}">
+      <span class="cand-num">${i + 1}</span>
+      <span class="cand-word">${makeSearchHtml(c.word)}</span>
+      <span class="cand-cat">${CAT_LABEL[c.cat] || c.cat}</span>
+    </div>`;
+  }).join("");
 }
 function render() {
   if (!roomData) return;
@@ -939,15 +935,25 @@ function render() {
   $("roundInfo").textContent = `第 ${roomData.round} / ${roomData.maxRounds} 問`;
   $("scoreInfo").textContent = `スコア: ${roomData.score}`;
 
-  if (roomData.phase === "hinting") {
+  if (roomData.phase === "select_cat") {
+    showView("viewSelectCat"); $("guesserName0").textContent = guesserName;
+    $("catGuesserArea").classList.toggle("hidden", !isGuesser);
+    $("catWaitArea").classList.toggle("hidden", isGuesser);
+  } else if (roomData.phase === "pick_num") {
+    showView("viewPickNum"); $("guesserNameP").textContent = guesserName;
+    $("pickGuesserArea").classList.toggle("hidden", !isGuesser);
+    $("pickGiverArea").classList.toggle("hidden", isGuesser);
+    if (!isGuesser) renderCandList("pickCandList", null);
+  } else if (roomData.phase === "hinting") {
     showView("viewHinting"); $("guesserName1").textContent = guesserName;
     const givers = players.filter(p => p.id !== roomData.guesserId);
     const doneIds = new Set(hints.map(h => h.authorId));
     $("hintProgress").textContent = `${doneIds.size} / ${givers.length} 送信済`;
     $("hintGuesserArea").classList.toggle("hidden", !isGuesser);
     $("hintGiverArea").classList.toggle("hidden", isGuesser);
+    $("pickedNumBadge").textContent = (roomData.pickedIndex ?? 0) + 1;
     if (!isGuesser) {
-      renderWordBox("wordBoxHint", "wordCatHint", "wordMainHint");
+      renderCandList("hintCandList", roomData.pickedIndex);
       const sent = doneIds.has(uid);
       $("hintInput").disabled = sent; $("btnSubmitHint").disabled = sent;
       $("hintSentMsg").classList.toggle("hidden", !sent);
@@ -963,7 +969,9 @@ function render() {
     $("filterGuesserArea").classList.toggle("hidden", !isGuesser);
     $("filterGiverArea").classList.toggle("hidden", isGuesser);
     if (!isGuesser) {
-      renderWordBox("wordBoxFilter", "wordCatFilter", "wordMainFilter");
+      $("wordBoxFilter").classList.toggle("ex", roomData.currentCat === "extreme");
+      $("wordCatFilter").textContent = CAT_LABEL[roomData.currentCat] || roomData.currentCat;
+      $("wordMainFilter").innerHTML = roomData.currentWord ? makeSearchHtml(roomData.currentWord) : "";
       const dups = getAutoDupSet(), list = $("filterHintList"); list.innerHTML = "";
       hints.forEach(h => {
         const autoDup = dups.has(h.norm || normalize(h.text)), excluded = autoDup || h.manualExcluded;
@@ -988,11 +996,12 @@ function render() {
     $("guessGuesserArea").classList.toggle("hidden", !isGuesser);
     $("guessWaitArea").classList.toggle("hidden", isGuesser);
   } else if (roomData.phase === "revealed") {
-    showView("viewRevealed"); renderWordBox("wordBoxReveal", "wordCatReveal", "wordMainReveal");
+    showView("viewRevealed");
     const banner = $("revealResultBanner");
     if (roomData.result === "correct") { banner.textContent = "⭕ 正解！ +1点"; banner.style.background = "#dcfce7"; banner.style.color = "#166534"; }
     else if (roomData.result === "pass") { banner.textContent = "⏭️ パス（増減なし）"; banner.style.background = "#fef3c7"; banner.style.color = "#92400e"; }
     else { banner.textContent = "❌ 不正解…"; banner.style.background = "#fee2e2"; banner.style.color = "#991b1b"; }
+    renderCandList("revealCandList", roomData.pickedIndex);
     $("revealGuessText").textContent = roomData.result === "pass" ? "（パス）" : (roomData.guess || "-");
     const dups = getAutoDupSet();
     $("revealHintList").innerHTML = hints.map(h => {
