@@ -80,11 +80,15 @@
   .dot.ok { background: var(--ok); } .dot.wait { background: #cbd5e1; } .dot.guesser { background: var(--warn); }
   .badge-master { background: #fef3c7; color: #b45309; font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
   .badge { font-size: 0.75rem; padding: 3px 9px; border-radius: 999px; background: #e2e8f0; color: var(--text); font-weight: 700; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { padding: 9px 14px; border-radius: 999px; background: #f8fafc; border: 1.5px solid var(--border); font-size: 0.88rem; cursor: pointer; user-select: none; font-weight: 700; color: #334155; }
+  .badge-timer { background: #0f172a; color: #facc15; font-size: 0.85rem; padding: 4px 10px; border-radius: 999px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .badge-timer.danger { background: #dc2626; color: #fff; animation: pulse 0.8s infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.6; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { padding: 8px 12px; border-radius: 999px; background: #f8fafc; border: 1.5px solid var(--border); font-size: 0.84rem; cursor: pointer; user-select: none; font-weight: 700; color: #334155; }
   .chip input { display: none; }
   .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
   .chip.active.ex { background: var(--ex); color: #fff; border-color: var(--ex); }
+  .chip.active.genre { background: #0284c7; color: #fff; border-color: #0284c7; }
   /* 5択カード */
   .num-btn-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .num-btn { padding: 18px 0; font-size: 1.4rem; font-weight: 900; border-radius: 12px; background: var(--navy); color: #fff; border: 2px solid var(--navy); }
@@ -101,7 +105,7 @@
   .cand-row.selected .cand-num { background: rgba(255,255,255,.25); color: #fff; width: 34px; height: 34px; font-size: 1.05rem; }
   .cand-word { font-weight: 800; font-size: 0.98rem; flex: 1; word-break: break-word; }
   .cand-row.selected .cand-word { font-size: 1.55rem; font-weight: 900; }
-  .cand-cat { font-size: 0.72rem; font-weight: 700; opacity: 0.85; flex-shrink: 0; }
+  .cand-cat { font-size: 0.7rem; font-weight: 700; opacity: 0.85; flex-shrink: 0; text-align: right; }
   .word-box { text-align: center; padding: 20px 14px; border-radius: 14px; background: linear-gradient(135deg, #0ea5e9, #1d4ed8); color: #fff; }
   .word-box.ex { background: linear-gradient(135deg, #c026d3, #7e22ce); }
   .word-cat { font-size: 0.78rem; font-weight: 700; opacity: 0.9; letter-spacing: .06em; }
@@ -118,11 +122,13 @@
   .muted { color: var(--muted); font-size: 0.83rem; }
   .center { text-align: center; }
   .hidden { display: none !important; }
-  .status-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #334155; font-weight: 700; padding: 0 4px; }
+  .status-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #334155; font-weight: 700; padding: 0 4px; gap: 8px; }
   .score-big { font-size: 2.8rem; font-weight: 900; color: var(--pink); margin: 4px 0; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; z-index: 1000; display: none; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: 90vw; text-align: center; }
   .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 900; }
   .modal { background: #fff; border-radius: var(--radius); padding: 20px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+  .hint-inputs-box { display: flex; flex-direction: column; gap: 8px; }
+  .quota-notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 0.82rem; font-weight: 700; padding: 8px 10px; border-radius: 8px; text-align: center; }
 </style>
 </head>
 <body>
@@ -160,6 +166,7 @@
   <!-- ステータスバー -->
   <div id="statusBar" class="status-bar hidden">
     <span id="roundInfo">第 1 / 13 問</span>
+    <span id="timerBadge" class="badge-timer hidden">⏱ 60s</span>
     <span id="scoreInfo">スコア: 0</span>
   </div>
 
@@ -185,7 +192,7 @@
       <div id="lobbyPlayers" style="display:flex;flex-direction:column;gap:8px;"></div>
 
       <div id="hostSettings" class="hidden" style="display:flex;flex-direction:column;gap:12px;border-top:1px solid #e2e8f0;padding-top:12px;">
-        <p class="muted" style="margin:0;">お題の難易度は毎ラウンド<strong>回答者</strong>が選び、ランダムな5語から番号で1つ決定します。</p>
+        <p class="muted" style="margin:0;">3人なら各ヒント2つ、4人なら1人がヒント2つ＋残り2人が1つを自動配分します。</p>
         <div class="row">
           <div style="flex:1;">
             <label>問題数</label>
@@ -204,6 +211,25 @@
             </select>
           </div>
         </div>
+        <div class="row">
+          <div style="flex:1;">
+            <label>タイマー</label>
+            <select id="timerSecSelect">
+              <option value="0" selected>なし</option>
+              <option value="30">30秒</option>
+              <option value="60">60秒</option>
+              <option value="90">90秒</option>
+              <option value="120">120秒</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label>時間切れの挙動</label>
+            <select id="timerForceSelect">
+              <option value="on" selected>強制終了して次へ</option>
+              <option value="off">警告表示のみ</option>
+            </select>
+          </div>
+        </div>
         <button id="btnStartGame" class="btn-pink">ゲームスタート！（3人以上推奨）</button>
       </div>
       <div id="guestWaitMsg" class="muted center hidden">マスターがスタートするのを待っています…</div>
@@ -211,27 +237,41 @@
     </section>
   </div>
 
-  <!-- 3. 回答者：カテゴリ選択 -->
+  <!-- 3. 回答者：カテゴリ＆ジャンル選択 -->
   <section id="viewSelectCat" class="card hidden">
     <div class="row between">
       <span class="muted">回答者：<strong id="guesserName0" style="color:var(--text);"></strong></span>
-      <span class="badge" style="background:#e0f2fe;color:#0369a1;">カテゴリ選択</span>
+      <span class="badge" style="background:#e0f2fe;color:#0369a1;">お題条件の選択</span>
     </div>
 
     <div id="catGuesserArea" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-      <p style="margin:0;font-weight:700;">どの難易度から5つのお題を引きますか？（複数選択OK）</p>
-      <div class="chips" id="roundCatChips">
-        <label class="chip active" data-cat="easy"><input type="checkbox" checked>やさしい</label>
-        <label class="chip active" data-cat="normal"><input type="checkbox" checked>ふつう</label>
-        <label class="chip" data-cat="hard"><input type="checkbox">むずかしい</label>
-        <label class="chip ex" data-cat="extreme"><input type="checkbox">エクストリーム</label>
+      <div>
+        <label>難易度（複数選択OK）</label>
+        <div class="chips" id="roundCatChips">
+          <label class="chip active" data-cat="easy"><input type="checkbox" checked>やさしい</label>
+          <label class="chip active" data-cat="normal"><input type="checkbox" checked>ふつう</label>
+          <label class="chip" data-cat="hard"><input type="checkbox">むずかしい</label>
+          <label class="chip ex" data-cat="extreme"><input type="checkbox">エクストリーム</label>
+        </div>
+      </div>
+      <div>
+        <label>ジャンル（レベル横断OK・複数選択可）</label>
+        <div class="chips" id="roundGenreChips">
+          <label class="chip genre active" data-genre="all"><input type="checkbox" checked>すべて</label>
+          <label class="chip genre" data-genre="food"><input type="checkbox">食べ物・飲み物</label>
+          <label class="chip genre" data-genre="nature"><input type="checkbox">生き物・自然</label>
+          <label class="chip genre" data-genre="life"><input type="checkbox">日常・イベント・行動</label>
+          <label class="chip genre" data-genre="mind"><input type="checkbox">性格・心理・抽象語</label>
+          <label class="chip genre" data-genre="culture"><input type="checkbox">エンタメ・時事・流行</label>
+          <label class="chip genre" data-genre="knowledge"><input type="checkbox">地理・科学・用語・偉人</label>
+        </div>
       </div>
       <button id="btnDrawFive" class="btn-pink">5つのお題を引く！</button>
     </div>
 
     <div id="catWaitArea" class="center hidden" style="padding:20px 8px;">
       <div style="font-size:2.2rem;">🎲</div>
-      <h3 style="margin:8px 0;">回答者が難易度を選んでいます…</h3>
+      <h3 style="margin:8px 0;">回答者が難易度・ジャンルを選んでいます…</h3>
       <p class="muted">決まると5つのお題が表示されます。</p>
     </div>
   </section>
@@ -253,6 +293,7 @@
         <button class="num-btn" data-idx="4">5</button>
       </div>
       <p class="muted center" style="margin:0;">選んだ番号がお題になります（ヒント担当には5つ全部見えています）</p>
+      <button id="btnBackToCat" class="btn-outline btn-small" style="align-self:center;">難易度・ジャンルを選び直す</button>
     </div>
 
     <div id="pickGiverArea" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
@@ -272,20 +313,31 @@
       <div style="font-size:2.4rem;">🤫</div>
       <h2 style="margin:8px 0;">あなたは <span id="pickedNumBadge" style="color:var(--pink);">1</span> 番を選びました</h2>
       <p class="muted">みんながヒントを考えています。<br>そのままお待ちください。</p>
+      <button id="btnCancelPickGuesser" class="btn-outline btn-small hidden" style="margin-top:8px;">番号を選び直す（キャンセル）</button>
     </div>
 
     <div id="hintGiverArea" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
       <div id="hintCandList" class="cand-list"></div>
-      <div>
-        <label>あなたのヒント（原則1語・被らなさそうな言葉）</label>
-        <input type="text" id="hintInput" maxlength="20" placeholder="例：赤い">
+      <div id="hintQuotaNotice" class="quota-notice"></div>
+      <div id="hintInputsBox" class="hint-inputs-box">
+        <div>
+          <label id="hintLabel0">ヒント（原則1語）</label>
+          <input type="text" id="hintInput0" maxlength="20" placeholder="例：赤い">
+        </div>
+        <div id="hintWrap1" class="hidden">
+          <label>ヒント2つ目（あなたはこのラウンド2つ担当！）</label>
+          <input type="text" id="hintInput1" maxlength="20" placeholder="例：丸い">
+        </div>
       </div>
       <button id="btnSubmitHint" class="btn-pink">ヒントを送信する</button>
       <div id="hintSentMsg" class="muted center hidden">送信完了！全員揃うと被りチェックに進みます。</div>
     </div>
 
     <div id="hintPlayersStatus" style="display:flex;flex-direction:column;gap:6px;"></div>
-    <button id="btnForceFilter" class="btn-outline btn-small hidden" style="align-self:flex-end;">マスター：被りチェックへ進む</button>
+    <div class="row" style="justify-content:flex-end;flex-wrap:wrap;">
+      <button id="btnCancelPickHost" class="btn-outline btn-small hidden">番号選択に戻す</button>
+      <button id="btnForceFilter" class="btn-outline btn-small hidden">マスター：被りチェックへ進む</button>
+    </div>
   </section>
 
   <!-- 6. 被りチェックフェーズ -->
@@ -320,7 +372,7 @@
     <div id="guessHintList" class="hint-grid"></div>
     <div id="guessGuesserArea" class="hidden" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">
       <div>
-        <label>お題は何だと思う？</label>
+        <label>お題は何だと思う？（口頭で答えてもOK！）</label>
         <input type="text" id="guessInput" maxlength="30" placeholder="回答を入力">
       </div>
       <div class="row">
@@ -328,7 +380,14 @@
         <button id="btnPassGuess" class="btn-warn" style="flex:1;">パス</button>
       </div>
     </div>
-    <div id="guessWaitArea" class="muted center hidden" style="padding:10px;">回答者が考えています…</div>
+    <div id="guessOralArea" class="hidden" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #e2e8f0;padding-top:10px;">
+      <div class="muted center" style="font-weight:700;">🎤 口頭回答の判定（マスター操作）</div>
+      <div class="row">
+        <button id="btnOralCorrect" class="btn-ok btn-small" style="flex:1;">口頭で正解⭕</button>
+        <button id="btnOralWrong" class="btn-ng btn-small" style="flex:1;">口頭で不正解❌</button>
+      </div>
+    </div>
+    <div id="guessWaitArea" class="muted center hidden" style="padding:10px;">回答者が考えています…（口頭回答もアリ！）</div>
   </section>
 
   <!-- 8. 答え合わせフェーズ -->
@@ -571,9 +630,29 @@ const WORDS = {
   ]
 };
 
+// ===== ジャンル分類ヘルパー（レベル横断OK） =====
+const GENRE_LABEL = {
+  all: "すべて",
+  food: "食べ物・飲み物",
+  nature: "生き物・自然",
+  life: "日常・イベント・行動",
+  mind: "性格・心理・抽象語",
+  culture: "エンタメ・時事・流行",
+  knowledge: "地理・科学・用語・偉人"
+};
+
+function classifyGenre(word, cat) {
+  if (/りんご|みかん|バナナ|いちご|スイカ|ぶどう|メロン|もも|さくらんぼ|パイナップル|レモン|トマト|きゅうり|にんじん|じゃがいも|たまねぎ|キャベツ|レタス|ブロッコリー|ピーマン|なす|だいこん|はくさい|ほうれんそう|とうもろこし|かぼちゃ|ねぎ|にんにく|しょうが|しいたけ|えのき|カレー|寿司|ラーメン|チョコ|コーヒー|タピオカ|たまご|牛乳|パン|ごはん|うどん|そば|パスタ|ピザ|ハンバーガー|ポテト|からあげ|ハンバーグ|オムライス|たこ焼き|お好み焼き|餃子|チャーハン|おにぎり|アイス|ケーキ|プリン|クッキー|ドーナツ|パフェ|ソフトクリーム|キャンディ|ガム|餅|かき氷|肉まん|お茶|ジュース|コーラ|サイダー|ビール|ワイン|みそ汁|スープ|シチュー|グラタン|納豆|豆腐|チーズ|バター|ヨーグルト|マヨネーズ|ケチャップ|醤油|塩|砂糖|はちみつ|ジャム|焼きそば|天ぷら|とんかつ|丼|お茶漬け|おでん|鍋|すき焼き|しゃぶしゃぶ|焼売|春巻き|枝豆|ポップコーン|せんべい|シュークリーム|たい焼き|大福|だんご|紅茶|緑茶|麦茶|抹茶|ココア|スムージー|レモネード|ウォーター|炭酸水|甘酒|焼肉|グルメ|駅弁|空弁|惣菜|つまみ|珍味|スイーツ|酒|せんべろ|みそきん|ぴよりん|クリームソーダ|ナポリタン/.test(word)) return "food";
+  if (/パンダ|ライオン|ペンギン|蚊|いぬ|ねこ|うさぎ|ハムスター|キリン|ゾウ|ゴリラ|サル|トラ|クマ|コアラ|カンガルー|カバ|サイ|シマウマ|イルカ|クジラ|サメ|タコ|イカ|カニ|エビ|カメ|カエル|ヘビ|ワニ|トカゲ|スズメ|カラス|ハト|フクロウ|ワシ|タカ|フラミンゴ|アヒル|ニワトリ|ひよこ|ブタ|ウシ|ウマ|ヒツジ|ヤギ|リス|ネズミ|コウモリ|クモ|アリ|ハチ|チョウ|トンボ|カブトムシ|クワガタ|セミ|ホタル|金魚|メダカ|マグロ|サケ|フグ|クラゲ|チーター|ヒョウ|オオカミ|キツネ|タヌキ|イノシシ|シカ|ラクダ|アルパカ|ハリネズミ|フェレット|モモンガ|アザラシ|セイウチ|オットセイ|ラッコ|ビーバー|カピバラ|ウォンバット|ナマケモノ|クジャク|オウム|インコ|ダチョウ|キジ|ツバメ|セキレイ|ペリカン|白鳥|ダンゴムシ|テントウムシ|バッタ|コオロギ|スズムシ|カマキリ|ゴキブリ|ハエ|ノミ|シラミ|サンゴ|ヒトデ|イソギンチャク|ウニ|ホタテ|アサリ|シジミ|ハマグリ|アワビ|サザエ|恐竜|サウルス|トリケラトプス|マンモス|ひまわり|チューリップ|桜|バラ|あじさい|コスモス|タンポポ|クローバー|どんぐり|松ぼっくり|竹|もみじ|いちょう|サクラ|ヤシ|植物|芝生|苔|きのこ|たけのこ|太陽|月|星|雲|雨|雪|風|雷|虹|台風|海|山|川|森|砂漠|サボテン|春|夏|秋|冬|富士山/.test(word)) return "nature";
+  if (cat === "hard" || /効果|症候群|バイアス|理論|法則|ジレンマ|パラドックス|メタ|ルサンチマン|アイロニー|カタルシス|ノスタルジー|コンプライアンス|ニヒリズム|エゴイズム|プラグマティズム|ストイシズム|実存|構造主義/.test(word)) return "mind";
+  if (/海峡|運河|湖|死海|カスピ海|砂漠|キャニオン|滝|エアーズロック|マチュピチュ|アンコールワット|遺跡|サグラダ|パルテノン|コロッセオ|ピサ|ノートルダム|モン・サン|ヴェルサイユ|ルーヴル|博物館|マンハッタン|ウォール街|ブロードウェイ|タイムズスクエア|はやぶさ|ハッブル|ボイジャー|ISS|アルテミス|スペースX|スターシップ|ファルコン|アルゴリズム|KPI|PDCA|SWOT|ブルーオーシャン|レッドオーシャン|ニッチ|レバレッジ|ヘッジ|ポートフォリオ|ボラティリティ|インフレ|デフレ|スタグフレーション|量的緩和|マイナス金利|為替|空売り|ロスカット|サーキット|IPO|M&A|TOB|SDGs|カーボン|サーキュラー|ダイバーシティ|インクルージョン|リスキリング|ギグ|ノマド|ミニマリスト|サイバーパンク|スチームパンク|ディストピア|ユートピア|ポストモダン|シュルレアリスム|キュビズム|印象派|メタファー|レジリエンス|セロトニン|ドーパミン|オキシトシン|アドレナリン|メラトニン|オートファジー|ミトコンドリア|テロメア|ホメオスタシス|腸内|グルテン|ケト|ファスティング|エントロピー|フラクタル|黄金比|フィボナッチ|素数|フェルミ|ナッシュ|トロッコ|テセウス|中国語|水槽|悪魔の証明|背理法|サブスク|クラウドファンディング|ブロックチェーン|NFT|メタバース|Web3|DAO|DeFi|ハルシネーション|プロンプト|RAG|マルチモーダル|過学習|ニューラル|トランスフォーマー|アインシュタイン|ニュートン|ガリレオ|ダーウィン|エジソン|テスラ|チューリング|ダ・ヴィンチ|ミケランジェロ|ピカソ|ゴッホ|モネ|ムンク|ダリ|バンクシー|草間彌生|北斎|広重|モーツァルト|ベートーヴェン|バッハ|ショパン|夏目漱石|芥川|太宰|宮沢賢治|村上春樹|シェイクスピア|カフカ|オーウェル|ネッシー|ビッグフット|イエティ|チュパカブラ|ツチノコ|モケーレ|マヤ暦|ノストラダムス/.test(word)) return "knowledge";
+  if (cat === "extreme" || /水原|野々村|佐村河内|小保方|ゴーン|ビッグモーター|アベノ|3密|忖度|映え|ゆるキャラ|プレミアムフライデー|マイナンバー|軽減税率|計画運休|闇営業|闇バイト|文春砲|老後|桜を見る会|モリカケ|GoTo|ソーシャルディスタンス|テレワーク|エッセンシャル|アマビエ|令和|新紙幣|推し|蛙化|界隈|猫ミーム|ちいかわ|おぱんちゅ|んぽちゃむ|ギャルピース|ルダハート|ピコ太郎|ブルゾン|安村|五郎丸|ペッパーミル|きつねダンス|村神様|三笘|大谷|デコピン|藤井聡太|ヒカキン|BreakingDown|朝倉|那須川|井上|本田|長友|久保|羽生|宇野|山本|佐々木|ダルビッシュ|イチロー|松井|YouTuber|VTuber|インフルエンサー|生配信|スパチャ|炎上|ガチャ|リセマラ|ドラえもん|クリスマス|ハロウィン|サッカー|野球|忍者|海賊/.test(word)) return "culture";
+  return "life";
+}
+
 const CAT_LABEL = { easy: "やさしい", normal: "ふつう", hard: "むずかしい", extreme: "エクストリーム" };
 const PHASE_LABEL = {
-  lobby: "ロビー待機中", select_cat: "難易度を選択中", pick_num: "番号を選択中",
+  lobby: "ロビー待機中", select_cat: "お題条件を選択中", pick_num: "番号を選択中",
   hinting: "ヒント入力中", filtering: "被りチェック中", guessing: "回答タイム",
   revealed: "答え合わせ", finished: "結果発表"
 };
@@ -583,6 +662,8 @@ let myName = localStorage.getItem("justone_name") || "";
 let roomCode = null, roomData = null;
 let players = [], hints = [];
 let unsubRoom = null, unsubPlayers = null, unsubHints = null;
+let timerInterval = null;
+let autoTriggeredKey = null;
 
 const $ = id => document.getElementById(id);
 const views = ["viewHome","viewLobby","viewSelectCat","viewPickNum","viewHinting","viewFiltering","viewGuessing","viewRevealed","viewFinished"];
@@ -617,7 +698,7 @@ function makeSearchHtml(word) {
   return `<a class="search-link" href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">${escapeHtml(word)}<span class="search-icon">🔍</span></a>`;
 }
 
-// 初期設定
+// ===== 初期設定 =====
 $("nicknameInput").value = myName;
 const paramRoom = new URLSearchParams(window.location.search).get("room");
 if (paramRoom && /^\d{4}$/.test(paramRoom)) $("joinCodeInput").value = paramRoom;
@@ -626,6 +707,26 @@ document.querySelectorAll("#roundCatChips .chip").forEach(chip => {
   chip.addEventListener("click", () => {
     const cb = chip.querySelector("input"); cb.checked = !cb.checked;
     chip.classList.toggle("active", cb.checked);
+  });
+});
+
+document.querySelectorAll("#roundGenreChips .chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    const g = chip.dataset.genre;
+    const allChip = document.querySelector('#roundGenreChips .chip[data-genre="all"]');
+    if (g === "all") {
+      document.querySelectorAll("#roundGenreChips .chip").forEach(c => {
+        const isAll = c.dataset.genre === "all";
+        c.querySelector("input").checked = isAll;
+        c.classList.toggle("active", isAll);
+      });
+    } else {
+      const cb = chip.querySelector("input"); cb.checked = !cb.checked;
+      chip.classList.toggle("active", cb.checked);
+      const anyActive = [...document.querySelectorAll("#roundGenreChips .chip:not([data-genre='all'])")].some(c => c.classList.contains("active"));
+      allChip.querySelector("input").checked = !anyActive;
+      allChip.classList.toggle("active", !anyActive);
+    }
   });
 });
 
@@ -663,8 +764,9 @@ async function createMasterRoom() {
     if (!code) throw new Error("ルームコードの作成に失敗しました");
     await setDoc(doc(db, "just_one_rooms", code), {
       hostId: uid, phase: "lobby", totalRounds: 13, penalty: false,
+      timerSec: 0, timerForceEnd: true, timerEndAt: null,
       round: 0, maxRounds: 13, score: 0, usedWords: [],
-      candidates: [], pickedIndex: null,
+      candidates: [], pickedIndex: null, hintQuotas: {},
       currentWord: null, currentCat: null, guesserId: null, guess: "", result: "",
       createdAt: serverTimestamp()
     });
@@ -702,7 +804,7 @@ $("btnShareLine").addEventListener("click", () => {
 });
 $("btnRefresh").addEventListener("click", () => { render(); toast("表示を更新しました", 1200); });
 $("btnLeaveRoom").addEventListener("click", () => {
-  cleanupListeners(); roomCode = null; roomData = null; players = []; hints = [];
+  stopTimerLoop(); cleanupListeners(); roomCode = null; roomData = null; players = []; hints = [];
   $("roomHeader").classList.add("hidden"); $("statusBar").classList.add("hidden"); showView("viewHome");
 });
 
@@ -729,6 +831,58 @@ function joinListeners(code) {
   }, e => toast("ヒント同期エラー: " + e.message));
 }
 
+// ===== タイマー制御 =====
+function stopTimerLoop() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+function updateTimerLoop() {
+  stopTimerLoop();
+  const badge = $("timerBadge");
+  if (!roomData || !roomData.timerSec || !roomData.timerEndAt || !["hinting", "guessing"].includes(roomData.phase)) {
+    badge.classList.add("hidden"); return;
+  }
+  const tick = () => {
+    const remainMs = roomData.timerEndAt - Date.now();
+    const remainSec = Math.max(0, Math.ceil(remainMs / 1000));
+    badge.classList.remove("hidden");
+    badge.classList.toggle("danger", remainSec <= 10);
+    badge.textContent = remainSec > 0 ? `⏱ ${remainSec}s` : (roomData.timerForceEnd ? "⏱ 終了!" : "⏱ 時間超過");
+
+    if (remainSec <= 0 && roomData.timerForceEnd && roomData.hostId === uid) {
+      const key = `${roomData.round}_${roomData.phase}_${roomData.timerEndAt}`;
+      if (autoTriggeredKey !== key) {
+        autoTriggeredKey = key;
+        if (roomData.phase === "hinting") {
+          updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "filtering", timerEndAt: null }).catch(() => {});
+        } else if (roomData.phase === "guessing") {
+          finishRound("（時間切れ）", true);
+        }
+      }
+    }
+  };
+  tick();
+  timerInterval = setInterval(tick, 300);
+}
+
+// ===== 人数別ヒント配分計算（3人=各2 / 4人=1人が2+残り2人が1） =====
+function buildHintQuotas(guesserId) {
+  const givers = players.filter(p => p.id !== guesserId);
+  const quotas = {};
+  if (players.length === 3) {
+    givers.forEach(p => { quotas[p.id] = 2; });
+  } else if (players.length === 4 && givers.length === 3) {
+    const lucky = givers[Math.floor(Math.random() * givers.length)];
+    givers.forEach(p => { quotas[p.id] = (p.id === lucky.id) ? 2 : 1; });
+  } else {
+    givers.forEach(p => { quotas[p.id] = 1; });
+  }
+  return quotas;
+}
+function getTotalHintQuota() {
+  const q = roomData?.hintQuotas || {};
+  return Object.values(q).reduce((s, v) => s + Number(v || 0), 0);
+}
+
 // ===== ゲーム開始 =====
 $("btnStartGame").addEventListener("click", async () => {
   if (!roomData || roomData.hostId !== uid) return;
@@ -737,37 +891,63 @@ $("btnStartGame").addEventListener("click", async () => {
   try {
     const totalRounds = Number($("totalRoundsSelect").value);
     const penalty = $("penaltySelect").value === "on";
+    const timerSec = Number($("timerSecSelect").value);
+    const timerForceEnd = $("timerForceSelect").value === "on";
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
       phase: "select_cat", totalRounds, maxRounds: totalRounds, penalty,
-      round: 1, score: 0, usedWords: [], candidates: [], pickedIndex: null,
+      timerSec, timerForceEnd, timerEndAt: null,
+      round: 1, score: 0, usedWords: [], candidates: [], pickedIndex: null, hintQuotas: {},
       currentWord: null, currentCat: null, guesserId: players[0].id, guess: "", result: ""
     });
   } catch (e) { toast("開始エラー: " + e.message); }
   finally { btn.disabled = false; }
 });
 
-// ===== カテゴリ選択 → 5語抽出 =====
+// ===== カテゴリ＆ジャンル選択 → 5語抽出 =====
 $("btnDrawFive").addEventListener("click", async () => {
   if (!roomData || roomData.guesserId !== uid) return;
   const selectedCats = [...document.querySelectorAll("#roundCatChips .chip.active")].map(el => el.dataset.cat);
-  if (selectedCats.length === 0) return toast("カテゴリを1つ以上選んでください");
+  if (selectedCats.length === 0) return toast("難易度を1つ以上選んでください");
+  const selectedGenres = [...document.querySelectorAll("#roundGenreChips .chip.active")].map(el => el.dataset.genre);
+  const useAllGenre = selectedGenres.length === 0 || selectedGenres.includes("all");
+
   const btn = $("btnDrawFive"); btn.disabled = true;
   try {
     const usedSet = new Set(roomData.usedWords || []);
     let pool = [];
     selectedCats.forEach(c => WORDS[c].forEach(w => {
-      if (!usedSet.has(w)) pool.push({ word: w, cat: c });
+      const g = classifyGenre(w, c);
+      if (!usedSet.has(w) && (useAllGenre || selectedGenres.includes(g))) {
+        pool.push({ word: w, cat: c, genre: g });
+      }
     }));
+    // 条件に合う単語が5語未満ならジャンル制限を緩和
     if (pool.length < 5) {
-      selectedCats.forEach(c => WORDS[c].forEach(w => pool.push({ word: w, cat: c })));
+      toast("該当ジャンルが少なめのため、他のジャンルも混ぜました", 2600);
+      selectedCats.forEach(c => WORDS[c].forEach(w => {
+        if (!usedSet.has(w) && !pool.some(p => p.word === w)) {
+          pool.push({ word: w, cat: c, genre: classifyGenre(w, c) });
+        }
+      }));
+    }
+    if (pool.length < 5) {
+      selectedCats.forEach(c => WORDS[c].forEach(w => pool.push({ word: w, cat: c, genre: classifyGenre(w, c) })));
     }
     const candidates = shuffle(pool).slice(0, 5);
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
-      phase: "pick_num", candidates, pickedIndex: null
+      phase: "pick_num", candidates, pickedIndex: null, timerEndAt: null
     });
   } catch (e) { toast("抽出エラー: " + e.message); }
   finally { btn.disabled = false; }
+});
+
+// 番号選択画面から難易度・ジャンル選択へ戻る
+$("btnBackToCat").addEventListener("click", async () => {
+  if (!roomData || roomData.guesserId !== uid || roomData.phase !== "pick_num") return;
+  try {
+    await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "select_cat", candidates: [], pickedIndex: null });
+  } catch (e) { toast("復帰エラー: " + e.message); }
 });
 
 // ===== 番号選択（1〜5番） =====
@@ -779,65 +959,110 @@ document.querySelectorAll(".num-btn").forEach(btn => {
     if (!cand) return;
     document.querySelectorAll(".num-btn").forEach(b => b.disabled = true);
     try {
-      const usedWords = [...(roomData.usedWords || []), cand.word];
+      const hintQuotas = buildHintQuotas(roomData.guesserId);
+      const timerEndAt = roomData.timerSec > 0 ? Date.now() + roomData.timerSec * 1000 : null;
       await clearHints();
       await updateDoc(doc(db, "just_one_rooms", roomCode), {
         phase: "hinting", pickedIndex: idx,
-        currentWord: cand.word, currentCat: cand.cat, usedWords
+        currentWord: cand.word, currentCat: cand.cat,
+        hintQuotas, timerEndAt
       });
     } catch (e) { toast("選択エラー: " + e.message); }
     finally { document.querySelectorAll(".num-btn").forEach(b => b.disabled = false); }
   });
 });
 
+// ===== お題選択キャンセル（ヒント入力中 → 番号選択へ戻す） =====
+async function cancelPickBack() {
+  if (!roomData || roomData.phase !== "hinting") return;
+  try {
+    await clearHints();
+    await updateDoc(doc(db, "just_one_rooms", roomCode), {
+      phase: "pick_num", pickedIndex: null, currentWord: null, currentCat: null, timerEndAt: null, hintQuotas: {}
+    });
+    toast("お題の選択をキャンセルしました", 2000);
+  } catch (e) { toast("キャンセルエラー: " + e.message); }
+}
+$("btnCancelPickGuesser").addEventListener("click", cancelPickBack);
+$("btnCancelPickHost").addEventListener("click", cancelPickBack);
+
 async function clearHints() {
   const snap = await getDocs(collection(db, "just_one_rooms", roomCode, "hints"));
   await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
 }
 
+// ===== ヒント送信（1つ or 2つ） =====
 $("btnSubmitHint").addEventListener("click", async () => {
-  const text = $("hintInput").value.trim();
-  if (!text) return toast("ヒントを入力してください");
+  const myQuota = Number((roomData?.hintQuotas || {})[uid] || 1);
+  const t0 = $("hintInput0").value.trim();
+  const t1 = $("hintInput1").value.trim();
+  if (!t0) return toast("ヒントを入力してください");
+  if (myQuota >= 2 && !t1) return toast("2つ目のヒントも入力してください");
+
   const btn = $("btnSubmitHint"); btn.disabled = true;
   try {
-    await setDoc(doc(db, "just_one_rooms", roomCode, "hints", uid), {
-      text, norm: normalize(text), authorId: uid, authorName: myName, manualExcluded: false, createdAt: Date.now()
+    await setDoc(doc(db, "just_one_rooms", roomCode, "hints", `${uid}_1`), {
+      text: t0, norm: normalize(t0), authorId: uid, authorName: myName, slot: 1, manualExcluded: false, createdAt: Date.now()
     });
-    $("hintInput").value = "";
-    const giversCount = players.filter(p => p.id !== roomData.guesserId).length;
+    if (myQuota >= 2) {
+      await setDoc(doc(db, "just_one_rooms", roomCode, "hints", `${uid}_2`), {
+        text: t1, norm: normalize(t1), authorId: uid, authorName: myName, slot: 2, manualExcluded: false, createdAt: Date.now() + 1
+      });
+    }
+    $("hintInput0").value = ""; $("hintInput1").value = "";
+
+    const totalNeed = getTotalHintQuota();
     const latestSnap = await getDocs(collection(db, "just_one_rooms", roomCode, "hints"));
-    if (latestSnap.size >= giversCount && giversCount > 0) {
-      await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "filtering" });
+    if (latestSnap.size >= totalNeed && totalNeed > 0) {
+      await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "filtering", timerEndAt: null });
     }
   } catch (e) { toast("送信エラー: " + e.message); }
   finally { btn.disabled = false; }
 });
 
 $("btnForceFilter").addEventListener("click", async () => {
-  try { await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "filtering" }); }
+  try { await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "filtering", timerEndAt: null }); }
   catch (e) { toast("移行エラー: " + e.message); }
 });
 $("btnShowToGuesser").addEventListener("click", async () => {
   const btn = $("btnShowToGuesser"); btn.disabled = true;
-  try { await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "guessing" }); }
-  catch (e) { toast("移行エラー: " + e.message); }
+  try {
+    const timerEndAt = roomData.timerSec > 0 ? Date.now() + roomData.timerSec * 1000 : null;
+    await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "guessing", timerEndAt });
+  } catch (e) { toast("移行エラー: " + e.message); }
   finally { btn.disabled = false; }
 });
+
 $("btnSubmitGuess").addEventListener("click", async () => {
   const g = $("guessInput").value.trim();
-  if (!g) return toast("回答を入力してください（パスも可能です）");
+  if (!g) return toast("回答を入力してください（口頭・パスもOK）");
   await finishRound(g, false);
 });
 $("btnPassGuess").addEventListener("click", async () => { await finishRound("", true); });
+$("btnOralCorrect").addEventListener("click", async () => { await finishRound("（口頭回答）", false, "correct"); });
+$("btnOralWrong").addEventListener("click", async () => { await finishRound("（口頭回答）", false, "wrong"); });
 
-async function finishRound(guessText, isPass) {
+async function finishRound(guessText, isPass, forceResult = null) {
   const btn1 = $("btnSubmitGuess"), btn2 = $("btnPassGuess"); btn1.disabled = true; btn2.disabled = true;
   try {
     let result = "wrong", newScore = roomData.score || 0, newMax = roomData.maxRounds || roomData.totalRounds;
-    if (isPass) result = "pass";
-    else if (normalize(guessText) === normalize(roomData.currentWord)) { result = "correct"; newScore += 1; }
-    else { result = "wrong"; if (roomData.penalty) newMax = Math.max(roomData.round, newMax - 1); }
-    await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "revealed", guess: guessText, result, score: newScore, maxRounds: newMax });
+    if (forceResult) {
+      result = forceResult;
+      if (result === "correct") newScore += 1;
+      else if (roomData.penalty) newMax = Math.max(roomData.round, newMax - 1);
+    } else if (isPass) {
+      result = "pass";
+    } else if (normalize(guessText) === normalize(roomData.currentWord)) {
+      result = "correct"; newScore += 1;
+    } else {
+      result = "wrong"; if (roomData.penalty) newMax = Math.max(roomData.round, newMax - 1);
+    }
+    const usedWords = roomData.currentWord && !(roomData.usedWords || []).includes(roomData.currentWord)
+      ? [...(roomData.usedWords || []), roomData.currentWord]
+      : (roomData.usedWords || []);
+    await updateDoc(doc(db, "just_one_rooms", roomCode), {
+      phase: "revealed", guess: guessText, result, score: newScore, maxRounds: newMax, timerEndAt: null, usedWords
+    });
     $("guessInput").value = "";
   } catch (e) { toast("回答エラー: " + e.message); }
   finally { btn1.disabled = false; btn2.disabled = false; }
@@ -866,15 +1091,15 @@ $("btnNextRound").addEventListener("click", async () => {
   const btn = $("btnNextRound"); btn.disabled = true;
   try {
     if (roomData.round >= roomData.maxRounds) {
-      await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "finished" }); return;
+      await updateDoc(doc(db, "just_one_rooms", roomCode), { phase: "finished", timerEndAt: null }); return;
     }
     const curIdx = players.findIndex(p => p.id === roomData.guesserId);
     const nextGuesser = players[(curIdx + 1) % players.length];
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
       phase: "select_cat", round: roomData.round + 1,
-      candidates: [], pickedIndex: null, currentWord: null, currentCat: null,
-      guesserId: nextGuesser.id, guess: "", result: ""
+      candidates: [], pickedIndex: null, hintQuotas: {}, currentWord: null, currentCat: null,
+      guesserId: nextGuesser.id, guess: "", result: "", timerEndAt: null
     });
   } catch (e) { toast("次ラウンドエラー: " + e.message); }
   finally { btn.disabled = false; }
@@ -885,8 +1110,8 @@ $("btnBackToLobby").addEventListener("click", async () => {
   try {
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
-      phase: "lobby", round: 0, score: 0, candidates: [], pickedIndex: null,
-      currentWord: null, currentCat: null, guess: "", result: ""
+      phase: "lobby", round: 0, score: 0, candidates: [], pickedIndex: null, hintQuotas: {},
+      currentWord: null, currentCat: null, guess: "", result: "", timerEndAt: null
     });
   } catch (e) { toast("復帰エラー: " + e.message); }
 });
@@ -904,10 +1129,11 @@ function renderCandList(containerId, pickedIdx) {
     const isSel = pickedIdx === i;
     const isEx = c.cat === "extreme";
     const cls = pickedIdx === null ? "" : (isSel ? ` selected${isEx ? " ex" : ""}` : " unselected");
+    const gLabel = c.genre ? `・${GENRE_LABEL[c.genre] || ""}` : "";
     return `<div class="cand-row${cls}">
       <span class="cand-num">${i + 1}</span>
       <span class="cand-word">${makeSearchHtml(c.word)}</span>
-      <span class="cand-cat">${CAT_LABEL[c.cat] || c.cat}</span>
+      <span class="cand-cat">${CAT_LABEL[c.cat] || c.cat}${gLabel}</span>
     </div>`;
   }).join("");
 }
@@ -917,6 +1143,7 @@ function render() {
   const guesserObj = players.find(p => p.id === roomData.guesserId);
   const guesserName = guesserObj ? guesserObj.name : "不明";
   $("headerPhaseSub").textContent = PHASE_LABEL[roomData.phase] || "";
+  updateTimerLoop();
 
   if (roomData.phase === "lobby") {
     $("statusBar").classList.add("hidden"); showView("viewLobby");
@@ -946,22 +1173,38 @@ function render() {
     if (!isGuesser) renderCandList("pickCandList", null);
   } else if (roomData.phase === "hinting") {
     showView("viewHinting"); $("guesserName1").textContent = guesserName;
-    const givers = players.filter(p => p.id !== roomData.guesserId);
-    const doneIds = new Set(hints.map(h => h.authorId));
-    $("hintProgress").textContent = `${doneIds.size} / ${givers.length} 送信済`;
+    const totalNeed = getTotalHintQuota();
+    $("hintProgress").textContent = `${hints.length} / ${totalNeed} 送信済`;
     $("hintGuesserArea").classList.toggle("hidden", !isGuesser);
     $("hintGiverArea").classList.toggle("hidden", isGuesser);
     $("pickedNumBadge").textContent = (roomData.pickedIndex ?? 0) + 1;
+
+    // キャンセルボタン（ヒント0件なら回答者もOK、マスターはいつでもOK）
+    $("btnCancelPickGuesser").classList.toggle("hidden", !(isGuesser && hints.length === 0));
+    $("btnCancelPickHost").classList.toggle("hidden", !isHost);
+
     if (!isGuesser) {
       renderCandList("hintCandList", roomData.pickedIndex);
-      const sent = doneIds.has(uid);
-      $("hintInput").disabled = sent; $("btnSubmitHint").disabled = sent;
-      $("hintSentMsg").classList.toggle("hidden", !sent);
+      const myQuota = Number((roomData.hintQuotas || {})[uid] || 1);
+      const mySentCount = hints.filter(h => h.authorId === uid).length;
+      const sentAll = mySentCount >= myQuota;
+      $("hintQuotaNotice").textContent = myQuota >= 2
+        ? `このラウンド、あなたはヒントを 2つ 入力してください！`
+        : `このラウンド、あなたのヒントは 1つ です`;
+      $("hintLabel0").textContent = myQuota >= 2 ? "ヒント1つ目（原則1語）" : "あなたのヒント（原則1語）";
+      $("hintWrap1").classList.toggle("hidden", myQuota < 2);
+      $("hintInput0").disabled = sentAll;
+      $("hintInput1").disabled = sentAll;
+      $("btnSubmitHint").disabled = sentAll;
+      $("hintSentMsg").classList.toggle("hidden", !sentAll);
     }
+
     $("hintPlayersStatus").innerHTML = players.map(p => {
       if (p.id === roomData.guesserId) return `<div class="member-item"><span><span class="dot guesser"></span>${escapeHtml(p.name)}</span><span class="badge">回答者</span></div>`;
-      const ok = doneIds.has(p.id);
-      return `<div class="member-item"><span><span class="dot ${ok ? "ok" : "wait"}"></span>${escapeHtml(p.name)}</span><span class="badge">${ok ? "送信済" : "入力中"}</span></div>`;
+      const q = Number((roomData.hintQuotas || {})[p.id] || 1);
+      const cnt = hints.filter(h => h.authorId === p.id).length;
+      const ok = cnt >= q;
+      return `<div class="member-item"><span><span class="dot ${ok ? "ok" : "wait"}"></span>${escapeHtml(p.name)}</span><span class="badge">${cnt} / ${q}</span></div>`;
     }).join("");
     $("btnForceFilter").classList.toggle("hidden", !isHost);
   } else if (roomData.phase === "filtering") {
@@ -977,7 +1220,8 @@ function render() {
         const autoDup = dups.has(h.norm || normalize(h.text)), excluded = autoDup || h.manualExcluded;
         const div = document.createElement("div");
         div.className = "hint-item" + (excluded ? " excluded" : "");
-        div.innerHTML = `<div><div class="hint-text">${escapeHtml(h.text)}</div><div class="hint-meta">${escapeHtml(h.authorName)}${autoDup ? "（自動被り）" : ""}</div></div><span class="badge">${excluded ? "除外中" : "有効"}</span>`;
+        const slotTxt = h.slot ? ` #${h.slot}` : "";
+        div.innerHTML = `<div><div class="hint-text">${escapeHtml(h.text)}</div><div class="hint-meta">${escapeHtml(h.authorName)}${slotTxt}${autoDup ? "（自動被り）" : ""}</div></div><span class="badge">${excluded ? "除外中" : "有効"}</span>`;
         div.addEventListener("click", async () => {
           if (autoDup) return toast("完全一致の被りは自動除外されています");
           try { await updateDoc(doc(db, "just_one_rooms", roomCode, "hints", h.id), { manualExcluded: !h.manualExcluded }); }
@@ -994,6 +1238,7 @@ function render() {
       ? alive.map(h => `<div class="hint-item"><span class="hint-text">${escapeHtml(h.text)}</span><span class="hint-meta">${escapeHtml(h.authorName)}</span></div>`).join("")
       : `<div class="muted center" style="padding:12px;">有効なヒントがすべて消えました…！勘かパスで勝負！</div>`;
     $("guessGuesserArea").classList.toggle("hidden", !isGuesser);
+    $("guessOralArea").classList.toggle("hidden", !isHost);
     $("guessWaitArea").classList.toggle("hidden", isGuesser);
   } else if (roomData.phase === "revealed") {
     showView("viewRevealed");
