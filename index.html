@@ -133,6 +133,12 @@
   .modal { background: #fff; border-radius: var(--radius); padding: 20px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
   .hint-inputs-box { display: flex; flex-direction: column; gap: 8px; }
   .quota-notice { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 0.82rem; font-weight: 700; padding: 8px 10px; border-radius: 8px; text-align: center; }
+  .btn-menu { background: #334155; color: #fff; border: none; border-radius: 8px; padding: 7px 11px; font-size: 1rem; font-weight: 900; cursor: pointer; width: auto; }
+  .inline-timer { display: inline-block; font-size: 0.88rem; font-weight: 900; background: #0f172a; color: #facc15; padding: 4px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .inline-timer.danger { background: #dc2626; color: #fff; animation: pulse 0.8s infinite alternate; }
+  .menu-drawer { position: fixed; top: 0; right: 0; width: 250px; max-width: 80vw; height: 100vh; background: #fff; box-shadow: -8px 0 24px rgba(15,23,42,.2); padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; z-index: 950; }
+  .menu-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.4); z-index: 940; }
+  .rejoin-box { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 </style>
 </head>
 <body>
@@ -155,6 +161,10 @@
         <button id="btnJoinRoom" class="btn-navy" style="width:96px;flex-shrink:0;">入室</button>
       </div>
     </div>
+    <div id="rejoinBox" class="rejoin-box hidden">
+      <div class="muted" style="color:#1e40af;font-weight:700;">前回の部屋が残っています</div>
+      <button id="btnRejoinRoom" class="btn-navy">ルーム <span id="rejoinCodeText">----</span> に再度入る</button>
+    </div>
     <div id="authState" class="muted center">Firebase 接続中...</div>
   </section>
 
@@ -164,7 +174,10 @@
       <div class="room-code-text">ルーム：<span id="headerRoomCode">----</span></div>
       <div id="headerPhaseSub" class="room-sub">ロビー待機中</div>
     </div>
-    <button id="btnRefresh" class="btn-refresh">↻ 更新</button>
+    <div class="row" style="gap:6px;flex-shrink:0;">
+      <button id="btnRefresh" class="btn-refresh">↻ 更新</button>
+      <button id="btnOpenMenu" class="btn-menu" aria-label="メニュー">☰</button>
+    </div>
   </div>
 
   <!-- ステータスバー -->
@@ -327,6 +340,7 @@
     </div>
 
     <div id="hintGiverArea" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div id="hintInlineTimerWrap" class="center hidden"><span id="hintInlineTimer" class="inline-timer">⏱ 60s</span></div>
       <div id="hintCandList" class="cand-list"></div>
       <div id="hintQuotaNotice" class="quota-notice"></div>
       <div id="hintInputsBox" class="hint-inputs-box">
@@ -383,6 +397,7 @@
     <div id="guessHintList" class="hint-grid"></div>
     <button id="btnRevealEliminated" class="btn-outline btn-small hidden" style="align-self:center;">🙏 消えたヒントをしょうがないから見せる</button>
     <div id="guessGuesserArea" class="hidden" style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">
+      <div id="guessInlineTimerWrap" class="center hidden"><span id="guessInlineTimer" class="inline-timer">⏱ 60s</span></div>
       <div>
         <label>お題は何だと思う？（口頭で答えてもOK！）</label>
         <input type="text" id="guessInput" maxlength="30" placeholder="回答を入力">
@@ -442,6 +457,18 @@
     </div>
   </div>
 </div>
+
+<div id="menuBackdrop" class="menu-backdrop hidden"></div>
+<aside id="menuDrawer" class="menu-drawer hidden">
+  <div class="row" style="justify-content:space-between;">
+    <strong style="font-size:1.05rem;">メニュー</strong>
+    <button id="btnCloseMenu" class="btn-outline btn-small">✕</button>
+  </div>
+  <hr class="divider">
+  <button id="btnMenuHome" class="btn-navy">🏠 ホームに戻る</button>
+  <p class="muted" style="margin:-6px 0 0;">ホームから「再度入る」ボタンで戻れます。</p>
+  <button id="btnMenuLogout" class="btn-outline" style="color:var(--ng);border-color:#fca5a5;">🚪 ログアウト（名前リセット）</button>
+</aside>
 
 <div id="toast" class="toast"></div>
 
@@ -527,6 +554,12 @@ function normalize(s) {
   return s.trim().toLowerCase().replace(/\s+/g, "")
     .replace(/[ァ-ン]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
     .replace(/[ー－—‐-]/g, "");
+}
+function isWordOverlap(hintText, answerWord) {
+  const h = normalize(hintText);
+  const a = normalize(answerWord);
+  if (!h || !a) return false;
+  return h === a || a.includes(h) || h.includes(a);
 }
 function shuffle(arr) {
   const a = [...arr];
@@ -648,9 +681,53 @@ $("btnShareLine").addEventListener("click", () => {
   window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, "_blank");
 });
 $("btnRefresh").addEventListener("click", () => { render(); toast("表示を更新しました", 1200); });
-$("btnLeaveRoom").addEventListener("click", () => {
-  stopTimerLoop(); cleanupListeners(); roomCode = null; roomData = null; players = []; hints = []; editingHint = false;
-  $("roomHeader").classList.add("hidden"); $("statusBar").classList.add("hidden"); showView("viewHome");
+function openMenu() { $("menuBackdrop").classList.remove("hidden"); $("menuDrawer").classList.remove("hidden"); }
+function closeMenu() { $("menuBackdrop").classList.add("hidden"); $("menuDrawer").classList.add("hidden"); }
+$("btnOpenMenu").addEventListener("click", openMenu);
+$("btnCloseMenu").addEventListener("click", closeMenu);
+$("menuBackdrop").addEventListener("click", closeMenu);
+function updateRejoinBox() {
+  const last = localStorage.getItem("justone_last_room");
+  if (last && /^\d{4}$/.test(last)) {
+    $("rejoinCodeText").textContent = last;
+    $("rejoinBox").classList.remove("hidden");
+  } else {
+    $("rejoinBox").classList.add("hidden");
+  }
+}
+updateRejoinBox();
+function leaveToHome(isLogout = false) {
+  closeMenu();
+  stopTimerLoop();
+  cleanupListeners();
+  roomCode = null; roomData = null; players = []; hints = []; editingHint = false;
+  if (isLogout) {
+    localStorage.removeItem("justone_last_room");
+    localStorage.removeItem("justone_name");
+    myName = "";
+    $("nicknameInput").value = "";
+    toast("ログアウトしました", 1800);
+  }
+  $("roomHeader").classList.add("hidden");
+  $("statusBar").classList.add("hidden");
+  updateRejoinBox();
+  showView("viewHome");
+}
+$("btnMenuHome").addEventListener("click", () => leaveToHome(false));
+$("btnMenuLogout").addEventListener("click", () => leaveToHome(true));
+$("btnLeaveRoom").addEventListener("click", () => leaveToHome(false));
+$("btnRejoinRoom").addEventListener("click", async () => {
+  const code = localStorage.getItem("justone_last_room");
+  if (!code || !uid) return;
+  try {
+    const snap = await getDoc(doc(db, "just_one_rooms", code));
+    if (!snap.exists()) {
+      localStorage.removeItem("justone_last_room");
+      updateRejoinBox();
+      return toast("その部屋は既に終了しています");
+    }
+    joinListeners(code);
+  } catch (e) { toast("再入室エラー: " + e.message); }
 });
 
 function cleanupListeners() {
@@ -659,7 +736,7 @@ function cleanupListeners() {
   if (unsubHints) { unsubHints(); unsubHints = null; }
 }
 function joinListeners(code) {
-  cleanupListeners(); roomCode = code;
+  cleanupListeners(); roomCode = code; localStorage.setItem("justone_last_room", code);
   $("headerRoomCode").textContent = code; $("roomHeader").classList.remove("hidden");
   renderQrCode(code);
   unsubRoom = onSnapshot(doc(db, "just_one_rooms", code), snap => {
@@ -681,14 +758,21 @@ function stopTimerLoop() { if (timerInterval) { clearInterval(timerInterval); ti
 function updateTimerLoop() {
   stopTimerLoop();
   const badge = $("timerBadge");
+  const hWrap = $("hintInlineTimerWrap"), hBadge = $("hintInlineTimer");
+  const gWrap = $("guessInlineTimerWrap"), gBadge = $("guessInlineTimer");
   if (!roomData || !roomData.timerSec || !roomData.timerEndAt || !["hinting", "guessing"].includes(roomData.phase)) {
-    badge.classList.add("hidden"); return;
+    badge.classList.add("hidden"); hWrap.classList.add("hidden"); gWrap.classList.add("hidden");
+    return;
   }
   const tick = () => {
     const remainSec = Math.max(0, Math.ceil((roomData.timerEndAt - Date.now()) / 1000));
-    badge.classList.remove("hidden");
-    badge.classList.toggle("danger", remainSec <= 10);
-    badge.textContent = remainSec > 0 ? `⏱ ${remainSec}s` : (roomData.timerForceEnd ? "⏱ 終了!" : "⏱ 時間超過");
+    const txt = remainSec > 0 ? `⏱ ${remainSec}s` : (roomData.timerForceEnd ? "⏱ 終了!" : "⏱ 時間超過");
+    const isDanger = remainSec <= 10;
+    badge.classList.remove("hidden"); badge.classList.toggle("danger", isDanger); badge.textContent = txt;
+    hWrap.classList.toggle("hidden", roomData.phase !== "hinting");
+    hBadge.classList.toggle("danger", isDanger); hBadge.textContent = txt;
+    gWrap.classList.toggle("hidden", roomData.phase !== "guessing");
+    gBadge.classList.toggle("danger", isDanger); gBadge.textContent = txt;
     if (remainSec <= 0 && roomData.timerForceEnd && roomData.hostId === uid) {
       const key = `${roomData.round}_${roomData.phase}_${roomData.timerEndAt}`;
       if (autoTriggeredKey !== key) {
@@ -1077,12 +1161,16 @@ function render() {
       $("wordMainFilter").innerHTML = roomData.currentWord ? makeSearchHtml(roomData.currentWord) : "";
       const dups = getAutoDupSet(), list = $("filterHintList"); list.innerHTML = "";
       hints.forEach(h => {
-        const autoDup = dups.has(h.norm || normalize(h.text)), excluded = autoDup || h.manualExcluded;
+        const autoDup = dups.has(h.norm || normalize(h.text));
+        const wordDup = isWordOverlap(h.text, roomData.currentWord);
+        const excluded = autoDup || wordDup || h.manualExcluded;
+        const reason = wordDup ? "（お題と重複）" : (autoDup ? "（自動被り）" : "");
         const div = document.createElement("div");
         div.className = "hint-item" + (excluded ? " excluded" : "");
         const slotTxt = h.slot ? ` #${h.slot}` : "";
-        div.innerHTML = `<div><div class="hint-text">${escapeHtml(h.text)}</div><div class="hint-meta">${escapeHtml(h.authorName)}${slotTxt}${autoDup ? "（自動被り）" : ""}</div></div><span class="badge">${excluded ? "除外中" : "有効"}</span>`;
+        div.innerHTML = `<div><div class="hint-text">${escapeHtml(h.text)}</div><div class="hint-meta">${escapeHtml(h.authorName)}${slotTxt}${reason}</div></div><span class="badge">${excluded ? "除外中" : "有効"}</span>`;
         div.addEventListener("click", async () => {
+          if (wordDup) return toast("お題と同じ文字を含むため自動除外されています");
           if (autoDup) return toast("完全一致の被りは自動除外されています");
           try { await updateDoc(doc(db, "just_one_rooms", roomCode, "hints", h.id), { manualExcluded: !h.manualExcluded }); }
           catch (e) { toast("切替エラー: " + e.message); }
@@ -1093,17 +1181,24 @@ function render() {
   } else if (roomData.phase === "guessing") {
     showView("viewGuessing"); $("guesserName3").textContent = guesserName;
     const dups = getAutoDupSet();
-    const alive = hints.filter(h => !dups.has(h.norm || normalize(h.text)) && !h.manualExcluded);
-    const showRescue = alive.length === 0 && roomData.forceRevealEliminated;
-    $("btnRevealEliminated").classList.toggle("hidden", !(isHost && alive.length === 0 && !roomData.forceRevealEliminated));
+    const alive = hints.filter(h =>
+      !dups.has(h.norm || normalize(h.text)) &&
+      !isWordOverlap(h.text, roomData.currentWord) &&
+      !h.manualExcluded
+    );
+    const hasEliminated = hints.length > alive.length;
+    const showRescue = hasEliminated && roomData.forceRevealEliminated;
+    $("btnRevealEliminated").classList.toggle("hidden", !(isHost && hasEliminated && !roomData.forceRevealEliminated));
 
-    if (alive.length > 0) {
+    if (showRescue) {
+      const aliveIds = new Set(alive.map(h => h.id));
+      $("guessHintList").innerHTML = hints.map(h => aliveIds.has(h.id)
+        ? `<div class="hint-item"><span class="hint-text">${escapeHtml(h.text)}</span><span class="hint-meta">${escapeHtml(h.authorName)}</span></div>`
+        : `<div class="hint-item excluded" style="opacity:0.9;text-decoration:none;"><span class="hint-text">${escapeHtml(h.text)}</span><span class="hint-meta">${escapeHtml(h.authorName)}（被り救済）</span></div>`
+      ).join("");
+    } else if (alive.length > 0) {
       $("guessHintList").innerHTML = alive.map(h =>
         `<div class="hint-item"><span class="hint-text">${escapeHtml(h.text)}</span><span class="hint-meta">${escapeHtml(h.authorName)}</span></div>`
-      ).join("");
-    } else if (showRescue) {
-      $("guessHintList").innerHTML = hints.map(h =>
-        `<div class="hint-item excluded" style="opacity:0.9;text-decoration:none;"><span class="hint-text">${escapeHtml(h.text)}</span><span class="hint-meta">${escapeHtml(h.authorName)}（被り救済）</span></div>`
       ).join("");
     } else {
       $("guessHintList").innerHTML = `<div class="muted center" style="padding:12px;">有効なヒントがすべて消えました…！<br>マスターが「しょうがないから見せる」か、勘・パスで勝負！</div>`;
@@ -1121,8 +1216,11 @@ function render() {
     $("revealGuessText").textContent = roomData.result === "pass" ? "（パス）" : (roomData.guess || "-");
     const dups = getAutoDupSet();
     $("revealHintList").innerHTML = hints.map(h => {
-      const autoDup = dups.has(h.norm || normalize(h.text)), ex = autoDup || h.manualExcluded;
-      return `<div class="hint-item${ex ? " excluded" : ""}"><span class="hint-text">${escapeHtml(h.text)}</span><span class="hint-meta">${escapeHtml(h.authorName)}${ex ? "（除外）" : ""}</span></div>`;
+      const autoDup = dups.has(h.norm || normalize(h.text));
+      const wordDup = isWordOverlap(h.text, roomData.currentWord);
+      const ex = autoDup || wordDup || h.manualExcluded;
+      const reason = wordDup ? "（お題と重複）" : (ex ? "（除外）" : "");
+      return `<div class="hint-item${ex ? " excluded" : ""}"><span class="hint-text">${escapeHtml(h.text)}</span><span class="hint-meta">${escapeHtml(h.authorName)}${reason}</span></div>`;
     }).join("");
     $("revealJudgeArea").classList.toggle("hidden", !isHost);
     $("btnNextRound").classList.toggle("hidden", !isHost);
