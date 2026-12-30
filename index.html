@@ -164,6 +164,7 @@
     <div id="rejoinBox" class="rejoin-box hidden">
       <div class="muted" style="color:#1e40af;font-weight:700;">前回の部屋が残っています</div>
       <button id="btnRejoinRoom" class="btn-navy">ルーム <span id="rejoinCodeText">----</span> に再度入る</button>
+      <button id="btnRejoinMaster" class="btn-pink">👑 マスターとして再度入る</button>
     </div>
     <div id="authState" class="muted center">Firebase 接続中...</div>
   </section>
@@ -448,8 +449,8 @@
 <!-- マスターパスワード入力モーダル -->
 <div id="masterModal" class="modal-bg hidden">
   <div class="modal">
-    <strong style="font-size:1.05rem;">🔑 マスターパスワード</strong>
-    <p class="muted" style="margin:0;">部屋を新しく作成するにはパスワードを入力してください。</p>
+    <strong id="masterModalTitle" style="font-size:1.05rem;">🔑 マスターパスワード</strong>
+    <p id="masterModalDesc" class="muted" style="margin:0;">部屋を新しく作成するにはパスワードを入力してください。</p>
     <input type="password" id="masterPassInput" placeholder="パスワードを入力">
     <div class="row">
       <button id="btnCancelMaster" class="btn-outline" style="flex:1;">キャンセル</button>
@@ -465,6 +466,7 @@
     <button id="btnCloseMenu" class="btn-outline btn-small">✕</button>
   </div>
   <hr class="divider">
+  <button id="btnMenuMasterReclaim" class="btn-pink hidden">👑 マスター権限を取り戻す</button>
   <button id="btnMenuHome" class="btn-navy">🏠 ホームに戻る</button>
   <p class="muted" style="margin:-6px 0 0;">ホームから「再度入る」ボタンで戻れます。</p>
   <button id="btnMenuLogout" class="btn-outline" style="color:var(--ng);border-color:#fca5a5;">🚪 ログアウト（名前リセット）</button>
@@ -616,16 +618,82 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
-// ===== マスターパスワードモーダル =====
-$("btnOpenMasterModal").addEventListener("click", () => {
+// ===== マスターパスワードモーダル（作成／マスター再入室で共用） =====
+let masterModalMode = "create"; // "create" | "reclaim"
+function openMasterModal(mode) {
   if (!uid) return toast("認証中です。少し待ってください");
-  if (!$("nicknameInput").value.trim()) return toast("ニックネームを入力してください");
+  if (mode === "create" && !$("nicknameInput").value.trim()) return toast("ニックネームを入力してください");
+  masterModalMode = mode;
+  $("masterModalTitle").textContent = mode === "reclaim" ? "👑 マスター再入室" : "🔑 マスターパスワード";
+  $("masterModalDesc").textContent = mode === "reclaim"
+    ? "パスワードを入力すると、この端末がマスター権限を取り戻します。"
+    : "部屋を新しく作成するにはパスワードを入力してください。";
+  $("btnConfirmMaster").textContent = mode === "reclaim" ? "マスターとして入る" : "作成する";
   $("masterPassInput").value = ""; $("masterModal").classList.remove("hidden");
   setTimeout(() => $("masterPassInput").focus(), 50);
-});
+}
+$("btnOpenMasterModal").addEventListener("click", () => openMasterModal("create"));
 $("btnCancelMaster").addEventListener("click", () => $("masterModal").classList.add("hidden"));
-$("btnConfirmMaster").addEventListener("click", createMasterRoom);
-$("masterPassInput").addEventListener("keydown", e => { if (e.key === "Enter") createMasterRoom(); });
+$("btnConfirmMaster").addEventListener("click", () => {
+  if (masterModalMode === "reclaim") reclaimMasterRoom();
+  else createMasterRoom();
+});
+$("masterPassInput").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (masterModalMode === "reclaim") reclaimMasterRoom();
+  else createMasterRoom();
+});
+
+// プレイヤー登録を保証する（既存なら名前だけ更新し、参加順 joinedAt は保持）
+async function ensurePlayerRegistered(code) {
+  const name = ($("nicknameInput").value.trim() || myName || "").trim();
+  if (!name) throw new Error("ニックネームを入力してください");
+  myName = name; localStorage.setItem("justone_name", myName);
+  const ref = doc(db, "just_one_rooms", code, "players", uid);
+  const snap = await getDoc(ref);
+  if (snap.exists()) await updateDoc(ref, { name: myName });
+  else await setDoc(ref, { name: myName, joinedAt: Date.now() });
+}
+
+// マスター再入室: パスワード認証で hostId を自分の uid に更新して権限を取り戻す
+// 対象は「いま入っている部屋」か、なければ前回の部屋（justone_last_room）
+async function reclaimMasterRoom() {
+  if ($("masterPassInput").value.trim() !== MASTER_PASSWORD) return toast("パスワードが違います");
+  const code = roomCode || localStorage.getItem("justone_last_room");
+  if (!code || !/^\d{4}$/.test(code)) return toast("戻る部屋がありません");
+  $("masterModal").classList.add("hidden");
+  closeMenu();
+  const btn = $("btnConfirmMaster"); btn.disabled = true;
+  try {
+    const roomRef = doc(db, "just_one_rooms", code);
+    const snap = await getDoc(roomRef);
+    if (!snap.exists()) {
+      localStorage.removeItem("justone_last_room"); updateRejoinBox();
+      return toast("その部屋は既に終了しています");
+    }
+    const data = snap.data();
+    await ensurePlayerRegistered(code);
+    if (data.hostId !== uid) {
+      const oldHostId = data.hostId;
+      const patch = { hostId: uid };
+      // ゲーム進行中でも詰まらないよう、旧マスターの席をそのまま引き継ぐ
+      if (Array.isArray(data.turnOrder) && data.turnOrder.includes(oldHostId) && !data.turnOrder.includes(uid)) {
+        patch.turnOrder = data.turnOrder.map(id => id === oldHostId ? uid : id);
+      }
+      if (data.guesserId === oldHostId) patch.guesserId = uid;
+      if (data.hintQuotas && data.hintQuotas[oldHostId] != null && data.hintQuotas[uid] == null) {
+        patch.hintQuotas = { ...data.hintQuotas, [uid]: data.hintQuotas[oldHostId] };
+        delete patch.hintQuotas[oldHostId];
+      }
+      await updateDoc(roomRef, patch);
+      // uidが変わった旧マスターの幽霊プレイヤーを片付ける
+      await deleteDoc(doc(db, "just_one_rooms", code, "players", oldHostId)).catch(() => {});
+    }
+    if (roomCode !== code) joinListeners(code);
+    toast("👑 マスターとして再入室しました", 2200);
+  } catch (e) { toast("マスター再入室エラー: " + e.message); }
+  finally { btn.disabled = false; }
+}
 
 async function createMasterRoom() {
   if ($("masterPassInput").value.trim() !== MASTER_PASSWORD) return toast("パスワードが違います");
@@ -718,7 +786,8 @@ $("btnMenuLogout").addEventListener("click", () => leaveToHome(true));
 $("btnLeaveRoom").addEventListener("click", () => leaveToHome(false));
 $("btnRejoinRoom").addEventListener("click", async () => {
   const code = localStorage.getItem("justone_last_room");
-  if (!code || !uid) return;
+  if (!code) return;
+  if (!uid) return toast("認証中です。少し待ってください");
   try {
     const snap = await getDoc(doc(db, "just_one_rooms", code));
     if (!snap.exists()) {
@@ -726,9 +795,15 @@ $("btnRejoinRoom").addEventListener("click", async () => {
       updateRejoinBox();
       return toast("その部屋は既に終了しています");
     }
+    // uidが同じなら hostId 一致でマスター権限もそのまま復帰する。
+    // プレイヤー登録も保証し、メンバー一覧・順番から落ちないようにする。
+    await ensurePlayerRegistered(code);
     joinListeners(code);
+    if (snap.data().hostId === uid) toast("👑 マスターとして戻りました", 2000);
   } catch (e) { toast("再入室エラー: " + e.message); }
 });
+$("btnRejoinMaster").addEventListener("click", () => openMasterModal("reclaim"));
+$("btnMenuMasterReclaim").addEventListener("click", () => openMasterModal("reclaim"));
 
 function cleanupListeners() {
   if (unsubRoom) { unsubRoom(); unsubRoom = null; }
@@ -740,7 +815,11 @@ function joinListeners(code) {
   $("headerRoomCode").textContent = code; $("roomHeader").classList.remove("hidden");
   renderQrCode(code);
   unsubRoom = onSnapshot(doc(db, "just_one_rooms", code), snap => {
-    if (!snap.exists()) { toast("ルームが終了しました"); $("btnLeaveRoom").click(); return; }
+    if (!snap.exists()) {
+      toast("ルームが終了しました");
+      localStorage.removeItem("justone_last_room");
+      $("btnLeaveRoom").click(); return;
+    }
     roomData = snap.data(); render();
   }, e => toast("同期エラー: " + e.message));
   unsubPlayers = onSnapshot(collection(db, "just_one_rooms", code, "players"), snap => {
@@ -1085,6 +1164,7 @@ function renderCandList(containerId, pickedIdx) {
 function render() {
   if (!roomData) return;
   const isHost = roomData.hostId === uid, isGuesser = roomData.guesserId === uid;
+  $("btnMenuMasterReclaim").classList.toggle("hidden", isHost);
   const guesserObj = players.find(p => p.id === roomData.guesserId);
   const guesserName = guesserObj ? guesserObj.name : "不明";
   $("headerPhaseSub").textContent = PHASE_LABEL[roomData.phase] || "";
