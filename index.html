@@ -139,6 +139,24 @@
   .menu-drawer { position: fixed; top: 0; right: 0; width: 250px; max-width: 80vw; height: 100vh; background: #fff; box-shadow: -8px 0 24px rgba(15,23,42,.2); padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; z-index: 950; }
   .menu-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.4); z-index: 940; }
   .rejoin-box { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .custom-pack-box { position: relative; border: 1.5px solid #fbcfe8; background: #fdf2f8; border-radius: 12px; padding: 34px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .word-hub-link { position: absolute; top: 10px; right: 12px; font-size: 0.78rem; font-weight: 800; color: var(--pink); text-decoration: none; }
+  .word-hub-link:hover { text-decoration: underline; }
+  .custom-pack-toggle-row { display: flex; align-items: center; gap: 10px; margin: 0; cursor: pointer; }
+  .custom-pack-title { font-weight: 900; }
+  .switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+  .switch-slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; transition: .15s; }
+  .switch-slider::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; box-shadow: 0 1px 4px rgba(15,23,42,.3); }
+  .switch input:checked + .switch-slider { background: var(--pink); }
+  .switch input:checked + .switch-slider::before { transform: translateX(20px); }
+  .switch input:focus-visible + .switch-slider { outline: 2px solid var(--pink); outline-offset: 2px; }
+  .custom-pack-state { font-size: 0.8rem; font-weight: 900; color: var(--muted); }
+  #customPackFilter { display: flex; flex-direction: column; gap: 8px; }
+  .custom-author-filter { display: flex; flex-wrap: wrap; gap: 7px; }
+  .custom-author-row { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 7px 10px; background: #fff; border: 1.5px solid var(--border); border-radius: 999px; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+  .custom-author-row input { accent-color: var(--pink); width: 16px; height: 16px; margin: 0; }
+  .custom-pack-note { margin: 0; }
 </style>
 </head>
 <body>
@@ -246,6 +264,21 @@
               <option value="on" selected>強制終了して次へ</option>
               <option value="off">警告表示のみ</option>
             </select>
+          </div>
+        </div>
+        <div class="custom-pack-box">
+          <a class="word-hub-link" href="https://kopota.github.io/word-hub/" target="_blank" rel="noopener noreferrer">ワードを追加しに行く ↗</a>
+          <label class="custom-pack-toggle-row" for="customPackToggle">
+            <span class="custom-pack-title">オリジナルパック！</span>
+            <span class="switch"><input type="checkbox" id="customPackToggle"><span class="switch-slider"></span></span>
+            <span id="customPackState" class="custom-pack-state">OFF</span>
+          </label>
+          <div id="customPackFilter" class="hidden">
+            <label style="margin:0;">登録者フィルター</label>
+            <div id="customPackStatus" class="muted"></div>
+            <div id="customAuthorFilter" class="custom-author-filter"></div>
+            <div id="customPackSelection" class="muted"></div>
+            <p class="muted custom-pack-note">「すべて」は通常のお題＋オリジナル全語、登録者を選ぶとその人の言葉だけになります。</p>
           </div>
         </div>
         <button id="btnStartGame" class="btn-pink">ゲームスタート！（3人以上推奨）</button>
@@ -479,7 +512,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
-  collection, onSnapshot, getDocs, serverTimestamp
+  collection, onSnapshot, getDocs, serverTimestamp, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { WORDS, GENRE_EXACT_OVERRIDE } from "./words.js?v=3";
 
@@ -498,7 +531,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 // ===== お題データ =====
-const CAT_LABEL = { easy: "やさしい", normal: "ふつう", hard: "むずかしい", extreme: "エクストリーム" };
+const CAT_LABEL = { easy: "やさしい", normal: "ふつう", hard: "むずかしい", extreme: "エクストリーム", custom: "オリジナル" };
 const GENRE_LABEL = {
   food: "食べ物・飲み物",
   nature: "生き物・自然",
@@ -583,6 +616,227 @@ function makeSearchHtml(word) {
   return `<a class="search-link" href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">${escapeHtml(word)}<span class="search-icon">🔍</span></a>`;
 }
 
+// ===== オリジナルパック（Firestore custom_words） =====
+// 設定はマスターのロビー画面だけにあるが、お題を引くのは回答者の端末。
+// そのため開始時に解決した語リストを部屋データ（customPack）へ保存し、
+// 回答者側の抽選はそれを読む。OFFのときは従来どおり words.js のみ。
+let customWordsCache = [];
+let customWordsLoadingPromise = null;
+let customWordsAttempted = false;
+let customWordsLoadFailed = false;
+
+function customStringValue(v) {
+  if (typeof v === "string") return v.trim();
+  if (v && typeof v === "object" && typeof v.name === "string") return v.name.trim();
+  return "";
+}
+function pickCustomField(data, keys) {
+  for (const key of keys) {
+    const v = customStringValue(data[key]);
+    if (v) return v;
+  }
+  return "";
+}
+// custom_words のフィールド名の揺れを吸収して {word, author, cat, genre, custom} に揃える
+function normalizeCustomWordDoc(data) {
+  if (!data || typeof data !== "object") return null;
+  let author = pickCustomField(data, [
+    "author", "authorName", "registrant", "registrantName", "registeredBy", "registeredByName",
+    "creator", "creatorName", "createdBy", "createdByName", "owner", "ownerName", "user", "userName", "nickname",
+    "contributor", "addedBy", "addedByName", "poster", "posterName", "submitter", "submitterName", "登録者", "作者"
+  ]);
+  let word = pickCustomField(data, ["word", "text", "title", "odai", "topic", "keyword", "value", "label", "content", "単語", "お題", "ワード"]);
+  const nameVal = customStringValue(data.name);
+  if (!word && nameVal && author) word = nameVal;
+  if (word && !author && nameVal && nameVal !== word) author = nameVal;
+  if (!word) return null;
+  if (!author) author = "登録者不明";
+  const rawCat = pickCustomField(data, ["cat", "category", "difficulty", "level", "difficultyLevel"]);
+  const catMap = {
+    easy: "easy", normal: "normal", hard: "hard", extreme: "extreme",
+    "やさしい": "easy", "ふつう": "normal", "むずかしい": "hard", "エクストリーム": "extreme"
+  };
+  const cat = catMap[rawCat] || "custom";
+  const rawGenre = pickCustomField(data, ["genre", "genreKey"]);
+  const genre = GENRE_LABEL[rawGenre] ? rawGenre
+    : (GENRE_LABEL[rawCat] ? rawCat : classifyGenre(word, cat === "custom" ? "normal" : cat));
+  return { word, author, cat, genre, custom: true };
+}
+// 1ドキュメントに words 配列で複数語入っている形にも対応する
+function normalizeCustomWordDocs(data) {
+  if (data && Array.isArray(data.words)) {
+    return data.words.map(entry => (typeof entry === "string"
+      ? normalizeCustomWordDoc({ ...data, word: entry, words: undefined })
+      : normalizeCustomWordDoc({ ...data, ...entry })
+    )).filter(Boolean);
+  }
+  const one = normalizeCustomWordDoc(data);
+  return one ? [one] : [];
+}
+
+async function fetchCustomWords() {
+  if (customWordsLoadingPromise) return customWordsLoadingPromise;
+  customWordsAttempted = true;
+  customWordsLoadingPromise = (async () => {
+    try {
+      const q = query(collection(db, "custom_words"), where("games", "array-contains", "justone"));
+      const snap = await getDocs(q);
+      const seen = new Set();
+      const words = [];
+      snap.forEach(docSnap => {
+        normalizeCustomWordDocs(docSnap.data()).forEach(item => {
+          const key = item.author + "\u0000" + item.word;
+          if (seen.has(key)) return;
+          seen.add(key);
+          words.push(item);
+        });
+      });
+      customWordsCache = words;
+      customWordsLoadFailed = false;
+      return { ok: true, words };
+    } catch (e) {
+      // 取得失敗時は従来動作を壊さず、カスタム0件として扱う
+      customWordsCache = [];
+      customWordsLoadFailed = true;
+      return { ok: false, words: [] };
+    } finally {
+      customWordsLoadingPromise = null;
+    }
+  })();
+  return customWordsLoadingPromise;
+}
+
+function getCustomPackSelection() {
+  const enabled = $("customPackToggle").checked;
+  const allEl = document.querySelector("#customPackAll");
+  const all = allEl ? allEl.checked : true;
+  const authors = [...document.querySelectorAll(".custom-author-check:checked")].map(el => el.value);
+  return { enabled, all, authors };
+}
+
+function updateCustomPackSelectionSummary() {
+  const el = $("customPackSelection");
+  if (!el) return;
+  const sel = getCustomPackSelection();
+  if (sel.all) {
+    el.textContent = `通常のお題＋オリジナル${customWordsCache.length}語から出題します`;
+  } else if (sel.authors.length > 0) {
+    const authorSet = new Set(sel.authors);
+    const n = customWordsCache.filter(w => authorSet.has(w.author)).length;
+    el.textContent = `${sel.authors.join("、")}の言葉だけ（${n}語）から出題します`;
+  } else {
+    el.textContent = "登録者が選ばれていません（このままでは開始できません）";
+  }
+}
+
+// 登録者ごとの件数を数えてフィルターを生成する（選択状態は保持）
+function renderCustomAuthorFilter() {
+  const container = $("customAuthorFilter");
+  const prevAllEl = document.querySelector("#customPackAll");
+  const prevAll = prevAllEl ? prevAllEl.checked : true;
+  const prevAuthors = new Set(
+    [...document.querySelectorAll(".custom-author-check:checked")].map(el => el.value)
+  );
+  const counts = new Map();
+  customWordsCache.forEach(w => counts.set(w.author, (counts.get(w.author) || 0) + 1));
+  const authors = [...counts.keys()].sort((a, b) =>
+    counts.get(b) - counts.get(a) || a.localeCompare(b, "ja")
+  );
+
+  container.innerHTML = "";
+  const makeRow = (labelText, input) => {
+    const row = document.createElement("label");
+    row.className = "custom-author-row";
+    const span = document.createElement("span");
+    span.textContent = labelText;
+    row.appendChild(input);
+    row.appendChild(span);
+    return row;
+  };
+  const allInput = document.createElement("input");
+  allInput.type = "checkbox";
+  allInput.id = "customPackAll";
+  allInput.checked = prevAll;
+  container.appendChild(makeRow(`すべて（${customWordsCache.length}語）`, allInput));
+  authors.forEach(author => {
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.className = "custom-author-check";
+    input.value = author;
+    input.checked = prevAuthors.has(author);
+    container.appendChild(makeRow(`${author}（${counts.get(author)}語）`, input));
+  });
+
+  $("customPackStatus").textContent = customWordsLoadFailed
+    ? "オリジナルワードを取得できませんでした（0件として扱います）"
+    : (customWordsCache.length > 0
+      ? `オリジナルワードが${customWordsCache.length}語あります`
+      : "オリジナルワードはまだありません");
+  updateCustomPackSelectionSummary();
+}
+
+async function loadCustomPackFilter({ toastOnError = false } = {}) {
+  renderCustomAuthorFilter();
+  $("customPackStatus").textContent = "オリジナルワードを読み込み中…";
+  const result = await fetchCustomWords();
+  renderCustomAuthorFilter();
+  if (!result.ok && toastOnError) {
+    toast("オリジナルワードを取得できませんでした（0件として扱います）", 3500);
+  }
+  return result;
+}
+
+$("customPackToggle").addEventListener("change", () => {
+  const on = $("customPackToggle").checked;
+  $("customPackState").textContent = on ? "ON" : "OFF";
+  $("customPackFilter").classList.toggle("hidden", !on);
+  if (on) loadCustomPackFilter({ toastOnError: true });
+});
+$("customAuthorFilter").addEventListener("change", e => {
+  if (e.target.id === "customPackAll" && e.target.checked) {
+    document.querySelectorAll(".custom-author-check").forEach(el => { el.checked = false; });
+  } else if (e.target.classList.contains("custom-author-check") && e.target.checked) {
+    const allEl = document.querySelector("#customPackAll");
+    if (allEl) allEl.checked = false;
+  }
+  updateCustomPackSelectionSummary();
+});
+
+function dedupeCustomWordsByWord(words) {
+  const byWord = new Map();
+  words.forEach(w => { if (!byWord.has(w.word)) byWord.set(w.word, w); });
+  return [...byWord.values()];
+}
+
+// ゲーム開始時にオリジナルパックの出題プールを解決する。
+// OFF=従来通り / ON+すべて=既存+全カスタム / ON+登録者指定=その人たちの言葉のみ。
+// 登録者指定で0件のときはアラートで開始を阻止する。
+async function resolveCustomPackForStart() {
+  const sel = getCustomPackSelection();
+  if (!sel.enabled) {
+    return { blocked: false, pack: { enabled: false, mode: "off", authors: [], words: [] } };
+  }
+  const result = await fetchCustomWords();
+  renderCustomAuthorFilter();
+  if (!result.ok) {
+    toast("オリジナルワードを取得できませんでした（0件として扱います）", 3500);
+  }
+  const sel2 = getCustomPackSelection();
+  if (sel2.all) {
+    return {
+      blocked: false,
+      pack: { enabled: true, mode: "all", authors: [], words: dedupeCustomWordsByWord(customWordsCache) }
+    };
+  }
+  const authorSet = new Set(sel2.authors);
+  const words = dedupeCustomWordsByWord(customWordsCache.filter(w => authorSet.has(w.author)));
+  if (words.length === 0) {
+    alert("該当する言葉がありません");
+    return { blocked: true, pack: null };
+  }
+  return { blocked: false, pack: { enabled: true, mode: "authors", authors: sel2.authors, words } };
+}
+
 // ===== 初期設定 =====
 $("nicknameInput").value = myName;
 const paramRoom = new URLSearchParams(window.location.search).get("room");
@@ -611,7 +865,12 @@ document.querySelectorAll("#roundCatChips .chip, #roundGenreChips .chip").forEac
 });
 
 onAuthStateChanged(auth, async user => {
-  if (user) { uid = user.uid; $("authState").textContent = "準備OK！"; }
+  if (user) {
+    uid = user.uid; $("authState").textContent = "準備OK！";
+    if ($("customPackToggle").checked && (!customWordsAttempted || customWordsLoadFailed)) {
+      loadCustomPackFilter();
+    }
+  }
   else {
     try { await signInAnonymously(auth); }
     catch (e) { $("authState").textContent = "認証エラー: " + e.message; toast("Firebase設定または匿名認証を確認してください"); }
@@ -713,7 +972,9 @@ async function createMasterRoom() {
       timerSec: 0, timerForceEnd: true, timerEndAt: null,
       round: 0, maxRounds: 13, score: 0, shownWords: [], turnOrder: [],
       candidates: [], pickedIndex: null, hintQuotas: {}, forceRevealEliminated: false,
-      currentWord: null, currentCat: null, guesserId: null, guess: "", result: "",
+      currentWord: null, currentCat: null, currentAuthor: null, currentCustom: false,
+      customPack: { enabled: false, mode: "off", authors: [], words: [] },
+      guesserId: null, guess: "", result: "",
       createdAt: serverTimestamp()
     });
     await setDoc(doc(db, "just_one_rooms", code, "players", uid), { name: myName, joinedAt: Date.now() });
@@ -897,6 +1158,8 @@ $("btnStartGame").addEventListener("click", async () => {
     const timerSec = Number($("timerSecSelect").value);
     const timerForceEnd = $("timerForceSelect").value === "on";
     const turnOrder = shuffle(players).map(p => p.id);
+    const customPackResult = await resolveCustomPackForStart();
+    if (customPackResult.blocked) return;
     editingHint = false;
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
@@ -904,25 +1167,43 @@ $("btnStartGame").addEventListener("click", async () => {
       timerSec, timerForceEnd, timerEndAt: null,
       round: 1, score: 0, shownWords: [], turnOrder,
       candidates: [], pickedIndex: null, hintQuotas: {}, forceRevealEliminated: false,
-      currentWord: null, currentCat: null, guesserId: turnOrder[0], guess: "", result: ""
+      currentWord: null, currentCat: null, currentAuthor: null, currentCustom: false,
+      customPack: customPackResult.pack,
+      guesserId: turnOrder[0], guess: "", result: ""
     });
   } catch (e) { toast("開始エラー: " + e.message); }
   finally { btn.disabled = false; }
 });
 
 // ===== 難易度 or ジャンルから5語抽出（一度出た5語は全部除外） =====
+// オリジナルパックON+登録者指定のときは難易度／ジャンルに関係なくその人たちの言葉のみ。
+// ON+すべてのときは難易度／ジャンルで絞った既存語に全カスタムを足す。OFFは従来通り。
 $("btnDrawFive").addEventListener("click", async () => {
   if (!roomData || roomData.guesserId !== uid) return;
+  const pack = roomData.customPack;
+  const packWords = (pack && pack.enabled && Array.isArray(pack.words))
+    ? pack.words.filter(c => c && typeof c.word === "string" && c.word)
+    : [];
   let matching = [];
-  if (selectMode === "level") {
-    const selectedCats = [...document.querySelectorAll("#roundCatChips .chip.active")].map(el => el.dataset.cat);
-    if (selectedCats.length === 0) return toast("難易度を1つ以上選んでください");
-    matching = ALL_WORDS.filter(item => selectedCats.includes(item.cat));
+  if (pack && pack.enabled && pack.mode === "authors") {
+    matching = [...packWords];
   } else {
-    const selectedGenres = [...document.querySelectorAll("#roundGenreChips .chip.active")].map(el => el.dataset.genre);
-    if (selectedGenres.length === 0) return toast("ジャンルを1つ以上選んでください");
-    matching = ALL_WORDS.filter(item => selectedGenres.includes(item.genre));
+    if (selectMode === "level") {
+      const selectedCats = [...document.querySelectorAll("#roundCatChips .chip.active")].map(el => el.dataset.cat);
+      if (selectedCats.length === 0) return toast("難易度を1つ以上選んでください");
+      matching = ALL_WORDS.filter(item => selectedCats.includes(item.cat));
+    } else {
+      const selectedGenres = [...document.querySelectorAll("#roundGenreChips .chip.active")].map(el => el.dataset.genre);
+      if (selectedGenres.length === 0) return toast("ジャンルを1つ以上選んでください");
+      matching = ALL_WORDS.filter(item => selectedGenres.includes(item.genre));
+    }
+    if (pack && pack.enabled && pack.mode === "all" && packWords.length > 0) {
+      const byWord = new Map(matching.map(item => [item.word, item]));
+      packWords.forEach(item => byWord.set(item.word, item));
+      matching = [...byWord.values()];
+    }
   }
+  if (matching.length === 0) return toast("該当する言葉がありません");
 
   const btn = $("btnDrawFive"); btn.disabled = true;
   try {
@@ -935,10 +1216,18 @@ $("btnDrawFive").addEventListener("click", async () => {
       const resetSet = new Set(matching.map(item => item.word));
       nextShown = nextShown.filter(w => !resetSet.has(w));
       pool = [...matching];
-      toast("この条件のお題を一周したためリセットしました", 2600);
+      if (matching.length >= 5) toast("この条件のお題を一周したためリセットしました", 2600);
     }
 
-    const candidates = shuffle(pool).slice(0, 5);
+    // 登録者指定でプールが5語未満でも遊べるよう、シャッフルを繰り返して5枠を埋める
+    let candidates;
+    if (pool.length >= 5) {
+      candidates = shuffle(pool).slice(0, 5);
+    } else {
+      candidates = [];
+      while (candidates.length < 5) candidates.push(...shuffle(pool));
+      candidates = candidates.slice(0, 5);
+    }
     candidates.forEach(c => { if (!nextShown.includes(c.word)) nextShown.push(c.word); });
 
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
@@ -971,6 +1260,7 @@ document.querySelectorAll(".num-btn").forEach(btn => {
       await updateDoc(doc(db, "just_one_rooms", roomCode), {
         phase: "hinting", pickedIndex: idx,
         currentWord: cand.word, currentCat: cand.cat,
+        currentAuthor: cand.author || null, currentCustom: !!cand.custom,
         hintQuotas, timerEndAt, forceRevealEliminated: false
       });
     } catch (e) { toast("選択エラー: " + e.message); }
@@ -985,7 +1275,8 @@ async function cancelPickBack() {
     editingHint = false;
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
-      phase: "pick_num", pickedIndex: null, currentWord: null, currentCat: null, timerEndAt: null, hintQuotas: {}
+      phase: "pick_num", pickedIndex: null, currentWord: null, currentCat: null,
+      currentAuthor: null, currentCustom: false, timerEndAt: null, hintQuotas: {}
     });
     toast("お題の選択をキャンセルしました", 2000);
   } catch (e) { toast("キャンセルエラー: " + e.message); }
@@ -1122,7 +1413,8 @@ $("btnNextRound").addEventListener("click", async () => {
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
       phase: "select_cat", round: roomData.round + 1,
       candidates: [], pickedIndex: null, hintQuotas: {}, forceRevealEliminated: false,
-      currentWord: null, currentCat: null, guesserId: nextGuesserId, guess: "", result: "", timerEndAt: null
+      currentWord: null, currentCat: null, currentAuthor: null, currentCustom: false,
+      guesserId: nextGuesserId, guess: "", result: "", timerEndAt: null
     });
   } catch (e) { toast("次ラウンドエラー: " + e.message); }
   finally { btn.disabled = false; }
@@ -1135,7 +1427,10 @@ $("btnBackToLobby").addEventListener("click", async () => {
     await clearHints();
     await updateDoc(doc(db, "just_one_rooms", roomCode), {
       phase: "lobby", round: 0, score: 0, candidates: [], pickedIndex: null, hintQuotas: {},
-      forceRevealEliminated: false, currentWord: null, currentCat: null, guess: "", result: "", timerEndAt: null
+      forceRevealEliminated: false, currentWord: null, currentCat: null,
+      currentAuthor: null, currentCustom: false,
+      customPack: { enabled: false, mode: "off", authors: [], words: [] },
+      guess: "", result: "", timerEndAt: null
     });
   } catch (e) { toast("復帰エラー: " + e.message); }
 });
@@ -1154,10 +1449,13 @@ function renderCandList(containerId, pickedIdx) {
     const isEx = c.cat === "extreme";
     const cls = pickedIdx === null ? "" : (isSel ? ` selected${isEx ? " ex" : ""}` : " unselected");
     const gLabel = c.genre ? `・${GENRE_LABEL[c.genre] || ""}` : "";
+    const catLabel = c.custom
+      ? `オリジナル${c.author ? `・${escapeHtml(c.author)}` : ""}`
+      : `${CAT_LABEL[c.cat] || c.cat}${gLabel}`;
     return `<div class="cand-row${cls}">
       <span class="cand-num">${i + 1}</span>
       <span class="cand-word">${makeSearchHtml(c.word)}</span>
-      <span class="cand-cat">${CAT_LABEL[c.cat] || c.cat}${gLabel}</span>
+      <span class="cand-cat">${catLabel}</span>
     </div>`;
   }).join("");
 }
@@ -1180,6 +1478,9 @@ function render() {
     }).join("");
     $("hostSettings").classList.toggle("hidden", !isHost);
     $("guestWaitMsg").classList.toggle("hidden", isHost);
+    if (isHost && uid && $("customPackToggle").checked && !customWordsAttempted) {
+      loadCustomPackFilter();
+    }
     return;
   }
 
@@ -1237,7 +1538,9 @@ function render() {
     $("filterGiverArea").classList.toggle("hidden", isGuesser);
     if (!isGuesser) {
       $("wordBoxFilter").classList.toggle("ex", roomData.currentCat === "extreme");
-      $("wordCatFilter").textContent = CAT_LABEL[roomData.currentCat] || roomData.currentCat;
+      $("wordCatFilter").textContent = roomData.currentCustom
+        ? `オリジナル${roomData.currentAuthor ? `・${roomData.currentAuthor}` : ""}`
+        : (CAT_LABEL[roomData.currentCat] || roomData.currentCat);
       $("wordMainFilter").innerHTML = roomData.currentWord ? makeSearchHtml(roomData.currentWord) : "";
       const dups = getAutoDupSet(), list = $("filterHintList"); list.innerHTML = "";
       hints.forEach(h => {
